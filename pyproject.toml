@@ -47,6 +47,7 @@ iconbuilder = "HyresBuilder.iConBuilder:main"
 genpsf = "HyresBuilder.GenPsf:main"
 mutate = "HyresBuilder.Mutator:main"
 gfwham = "HyresBuilder.USampling:wham"
+hbondtest = "HyresBuilder.testPlugin:main"
 
 [tool.setuptools]
 packages = ["HyresBuilder"]

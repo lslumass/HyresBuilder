@@ -86,6 +86,17 @@ HyresBuilder runs from the source folder, for example after
 ``pip install -e .``). When the library is not found, the run uses OpenMM's
 stock kernel.
 
+**Test** the installation on a machine with a GPU:
+
+.. code-block:: bash
+
+   hbondtest                              # or: python -m HyresBuilder.testPlugin
+
+It needs no input files and takes a few seconds. It checks that the library is
+found and is the kernel in use, compares its energies and forces with OpenMM's
+stock kernel on a synthetic system, and ends with ``RESULT: PASS`` or
+``RESULT: FAIL``. See :mod:`HyresBuilder.testPlugin`.
+
 **Settings** are environment variables:
 
 .. list-table::

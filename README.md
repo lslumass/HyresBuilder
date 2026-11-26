@@ -172,7 +172,11 @@ cmake -S . -B build -DOPENMM_DIR=$CONDA_PREFIX
 cmake --build build -j
 cmake --install build
 ```
-The last line copies `libHbondNL.so` into OpenMM's plugin folder, where it is loaded for every run. Without the plugin everything runs as before. See the [plugin README](./plugins/hbond_nl/README.md) for requirements, settings and limits.
+The last line copies `libHbondNL.so` into OpenMM's plugin folder, where it is loaded for every run. Without the plugin everything runs as before. Then test the installation on a GPU node (a few seconds, no input files needed):
+```
+hbondtest
+```
+or `python -m HyresBuilder.testPlugin`. It checks that the plugin is found and in use, compares its energies and forces with OpenMM's own kernel, and ends with `RESULT: PASS` or `RESULT: FAIL`. See the [plugin README](./plugins/hbond_nl/README.md) for requirements, settings and limits.
 
 **Speed with both options** (OpenMM 8.6.1, RTX 5070 Ti, 8 fs):
 

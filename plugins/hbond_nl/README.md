@@ -120,21 +120,37 @@ Against the stock kernel on OpenMM 8.6.1 (RTX 5070 Ti):
 - helicity and radius of gyration of a TDP-43 LCD monomer (4 × 200 ns) are unchanged
   within the run-to-run spread.
 
-## Test on your machine
+## Test the installation
 
-`tests/test_hbond_nl.py` checks a build on the machine and OpenMM it will run with. On a
-GPU node, in the environment that holds OpenMM:
+After building or installing, run on a machine with a GPU:
+
+```bash
+hbondtest
+```
+
+or `python -m HyresBuilder.testPlugin` (the same, and it works without reinstalling
+HyresBuilder). It needs no input files and takes a few seconds. It
+
+1. checks that the CUDA platform is available and that the library is found and loads
+   (in OpenMM's plugin folder, at `HBONDNL_LIB`, or in `build/` here),
+2. confirms that the plugin is really the kernel in use,
+3. compares energies and forces with the stock kernel on a synthetic system of 20,000
+   donors and acceptors, in mixed and double precision, over a series of displaced
+   configurations and with a neighbour list that starts too small,
+4. prints the speed of the stock kernel and of the plugin for that force.
+
+The last line is `RESULT: PASS` or `RESULT: FAIL`, and the exit code is 0 or 1.
+`--lib PATH` tests one library file, `--gpu N` picks the device, `--quick` skips
+the speed comparison.
+
+`tests/test_hbond_nl.py` is a longer test (about two minutes) on a real system, the
+29,000-bead GY23 condensate of `examples/benchmark_system/LLPS2`. Besides the above it
+compares a trajectory with the stock kernel, checks the charged-only Debye–Hückel
+force, and prints the full-simulation speed with and without the two options:
 
 ```bash
 python plugins/hbond_nl/tests/test_hbond_nl.py
 ```
-
-It builds the 29,000-bead GY23 condensate from `examples/benchmark_system/LLPS2`,
-confirms the plugin is the kernel in use, compares energies, forces and a trajectory
-with the stock kernel, checks the charged-only Debye–Hückel force, and prints the
-speed with and without the two options. The last line is `RESULT: PASS` or
-`RESULT: FAIL`. It takes about two minutes and needs HyresBuilder's own Python
-dependencies.
 
 ## License
 
