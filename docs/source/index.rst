@@ -43,5 +43,6 @@ HyresBuilder documentation
 
    quickstart
    simulation
+   performance
    citation
    api

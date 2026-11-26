@@ -161,6 +161,28 @@ options:
 ```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e NVT -b 15 15 50 -s 150```
 
 
+## Speed-up options:
+Two options make large systems faster without changing energies or forces. Both were checked against the previous code on protein, RNA, DNA and Mg systems (forces agree to single-precision rounding) and on the helicity of a 200 ns TDP-43 LCD monomer.
+
+1. **Debye-Hückel on charged beads only** (automatic). Pairs with an uncharged bead contribute zero, so the electrostatic force is restricted to the charged beads whenever at most 15% of the beads are charged. Nothing needs to be set. To control it, set `FFs.DH_CHARGED_ONLY` to `'auto'` (default), `True` or `False` before calling `utils.setup`.
+2. **Neighbour list for hydrogen-bond forces** (optional plugin, CUDA only). OpenMM tests every donor against every acceptor on every step; the [hbond_nl](./plugins/hbond_nl) plugin uses a neighbour list instead. It covers the backbone N-H···O, in-register and RNA/DNA base-pairing forces. Build it once against the OpenMM you run:
+```
+cd plugins/hbond_nl
+cmake -S . -B build -DOPENMM_DIR=$CONDA_PREFIX
+cmake --build build -j
+cmake --install build
+```
+The last line copies `libHbondNL.so` into OpenMM's plugin folder, where it is loaded for every run. Without the plugin everything runs as before. See the [plugin README](./plugins/hbond_nl/README.md) for requirements, settings and limits.
+
+**Speed with both options** (OpenMM 8.6.1, RTX 5070 Ti, 8 fs):
+
+| system | before | charged-only DH | + hbond plugin |
+|---|---|---|---|
+| GY23 LLPS (29K beads) | 3.36 us/day | 4.34 us/day | 4.70 us/day |
+| LAF1-RGG LLPS (105K beads) | 1.19 us/day | 1.63 us/day | 1.94 us/day |
+| G3BP1-FMRP condensate (677K beads) | 118 ns/day | | 228 ns/day |
+
+
 ## Banchmark:    
 **platform:** OpenMM 8.2, GTX 2080Ti   
 1. [monomer](./examples/benchmark_system/monomer/) system (800 beads): 13 us/day    

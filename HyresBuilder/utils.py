@@ -71,7 +71,10 @@ and velocities set. They differ in the builder used and the files loaded:
 * :func:`iConDNA_setup` — iConDNA systems; :func:`FFs.iConDNASystem`;
   loads Protein, DNA, AGs, Metabolite, Polymer, Adduct.
 
-Each returns a ``(system, sim)`` tuple. :func:`crowding_effect` can be
+Each returns a ``(system, sim)`` tuple. Each also calls
+:func:`load_hbond_plugin`, which loads the optional neighbour-list
+hydrogen-bond plugin when it has been built (same energies and forces,
+faster for large systems). :func:`crowding_effect` can be
 applied to a built ``System`` (before creating a ``Simulation``) to scale
 the LJ well depth and mimic crowding, for all but backbone-backbone pairs
 (default), side chain-side chain pairs only, or all pairs.
@@ -91,6 +94,79 @@ import numpy as np
 import re
 import os
 from .FFs import *
+
+
+_HBOND_PLUGIN = {'loaded': False, 'path': None}
+
+
+def load_hbond_plugin(path=None, quiet=False):
+    """
+    Load the optional neighbour-list hydrogen-bond plugin (``libHbondNL.so``).
+
+    The plugin replaces the CUDA kernel behind every ``CustomHbondForce``
+    (protein backbone N-H--O, in-register, RNA/DNA base pairing) with one that
+    loops over a donor-acceptor neighbour list instead of over all donor x
+    acceptor blocks. Energies and forces are the same; only the pair search
+    changes. Without the plugin everything runs on OpenMM's stock kernel.
+
+    The library is looked for, in order, at ``path``, the environment variable
+    ``HBONDNL_LIB``, and ``plugins/hbond_nl/build/libHbondNL.so`` next to the
+    package (see ``plugins/hbond_nl/README.md`` for how to build it). Set
+    ``HBONDNL_DISABLE=1`` to skip loading. All setup functions call this once
+    before the ``Simulation`` is created; it must run before any ``Context``
+    that should use it exists.
+
+    Args:
+        path (str, optional): Explicit path to ``libHbondNL.so``.
+        quiet (bool): Do not print the "not found" message.
+
+    Returns:
+        bool: True if the plugin is loaded (now or earlier in this process).
+    """
+    if _HBOND_PLUGIN['loaded']:
+        return True
+    if os.environ.get('HBONDNL_DISABLE', '0') not in ('', '0'):
+        return False
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [path, os.environ.get('HBONDNL_LIB'),
+                  os.path.join(os.path.dirname(here), 'plugins', 'hbond_nl', 'build', 'libHbondNL.so')]
+    for lib in candidates:
+        if lib and os.path.isfile(lib):
+            try:
+                Platform.loadPluginLibrary(lib)
+            except Exception as err:
+                print(f"hydrogen-bond plugin: could not load {lib}: {err}")
+                continue
+            _HBOND_PLUGIN.update(loaded=True, path=lib)
+            print(f"hydrogen-bond plugin: loaded {lib}")
+            return True
+    if not quiet:
+        print("hydrogen-bond plugin: not found, using OpenMM's stock CustomHbondForce kernel")
+    return False
+
+
+def _set_velocities(sim, temperature):
+    """
+    Draw Maxwell-Boltzmann velocities at ``temperature`` for a new ``Simulation``.
+
+    The Langevin integrators used here store velocities half a step behind the
+    positions, and ``Context.setVelocitiesToTemperature`` accounts for that by
+    shifting each velocity by ``(dt/2)*F/m``. On an input structure that has not
+    been minimized the forces are very large, so with a production time step
+    this shift gives starting temperatures of tens of thousands of kelvin, and
+    the velocities survive a later ``minimizeEnergy``. The velocities are
+    therefore drawn with a negligible time step, and the time step is then
+    restored.
+
+    Args:
+        sim (Simulation): Simulation whose positions are already set.
+        temperature (Quantity): Target temperature.
+    """
+    integrator = sim.integrator
+    dt = integrator.getStepSize()
+    integrator.setStepSize(1e-6*unit.picosecond)
+    sim.context.setVelocitiesToTemperature(temperature)
+    integrator.setStepSize(dt)
 
 
 def itp2charmm(itp):
@@ -639,6 +715,7 @@ def setup(params, modification=None):
     """
     
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -765,7 +842,7 @@ def setup(params, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -941,6 +1018,7 @@ def setup_crowd(params, crowding_factor=1.0, modification=None):
     """
     
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -1069,7 +1147,7 @@ def setup_crowd(params, crowding_factor=1.0, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -1108,6 +1186,7 @@ def setup2(args, dt, lmd=0, pressure=1*unit.atmosphere, friction=0.1/unit.picose
     """
 
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = args.pdb
     psf_file = args.psf
@@ -1202,7 +1281,7 @@ def setup2(args, dt, lmd=0, pressure=1*unit.atmosphere, friction=0.1/unit.picose
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -1275,6 +1354,7 @@ def rG4s_setup(params, GG=3.0, modification=None):
     """
 
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -1382,7 +1462,7 @@ def rG4s_setup(params, GG=3.0, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -1461,6 +1541,7 @@ def iConRNA_setup(params, modification=None):
     """
     
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -1590,7 +1671,7 @@ def iConRNA_setup(params, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -1664,6 +1745,7 @@ def setupMg(params, modification=None):
     """
     
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -1772,7 +1854,7 @@ def setupMg(params, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
@@ -1841,6 +1923,7 @@ def iConDNA_setup(params, modification=None):
     """
     
     print('\n################## set up simulation parameters ###################')
+    load_hbond_plugin(quiet=True)
     # 1. input parameters
     pdb_file = params.pdb
     psf_file = params.psf
@@ -1948,7 +2031,7 @@ def iConDNA_setup(params, modification=None):
     prop = {'Precision': 'mixed', 'DeviceIndex': gpu_id}
     sim = Simulation(top, system, integrator, plat, prop)
     sim.context.setPositions(pdb.positions)
-    sim.context.setVelocitiesToTemperature(temperature)
+    _set_velocities(sim, temperature)
     print(f'Langevin, CUDA, {temperature}')
     return system, sim
 
