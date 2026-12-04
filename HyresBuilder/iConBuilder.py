@@ -7,7 +7,7 @@ chain length, without requiring an all-atom input structure:
 * :func:`build_rna` / :func:`build_dna` -- iConRNA / iConDNA nucleic acids.
 * :func:`build_polyP` -- polyphosphate, one ``PHO`` bead (atom ``P``) per unit.
 * :func:`build_peg` -- PEG/PEO, one ``EO`` bead (residue ``PEG``) per unit.
-* :func:`build_par` -- poly(ADP-ribose), twelve beads (residue ``PAR``) per unit.
+* :func:`build_par` -- poly(ADP-ribose), thirteen beads (residue ``PAR``) per unit.
 
 All chains start at (9000, 9000, 9000) Å and are written in chain ``X``.
 
@@ -607,12 +607,13 @@ def build_peg(name, n, seed=None):
 # and the rigid transform  x_next = ROT . x + TRANS  that places the next unit of the chain.
 # Taken from two consecutive units of an extended all-atom PAR15 structure (Wang et al., Nat.
 # Commun. 15, 7901, 2024) mapped onto the beads; repeating it gives a regular, clash-free helix
-# that rises 14.2 A per unit.
+# that rises 14.2 A per unit. Five adenine beads: NA = N9, NB = C8/N7, NC = C6/N1/N6, ND = C2/N3,
+# NE = C4/C5 (the same all-atom unit, frame 175 unit 11 of the PAR15 set, mapped with the five-bead map).
 _PAR_UNIT = [('R1', 0.000, 0.000, 0.000), ('R2', -2.323, -0.585, 0.019), ('R3', -0.814, -0.677, 1.786),
              ('P1', -5.923, 0.732, 0.660), ('P2', -7.701, 1.120, 2.109),
              ('C1', -9.712, -0.894, 4.653), ('C2', -10.940, 0.459, 6.040), ('C3', -11.865, -0.353, 4.142),
-             ('NA', -11.276, 2.281, 6.516), ('NB', -10.401, 3.300, 5.492), ('NC', -12.222, 5.870, 7.485),
-             ('ND', -13.145, 2.785, 8.595)]
+             ('NA', -10.903, 1.903, 6.084), ('NB', -10.087, 3.084, 5.101), ('NC', -12.222, 5.870, 7.485),
+             ('ND', -13.145, 2.785, 8.595), ('NE', -11.497, 3.302, 6.807)]
 _PAR_ROT = [[0.446374, -0.741620, -0.500749], [0.002546, -0.558537, 0.829476], [-0.894843, -0.371531, -0.247428]]
 _PAR_TRANS = [-14.8228, -0.1416, 4.0971]
 
@@ -622,8 +623,9 @@ def build_par(name, n):
     Build a poly(ADP-ribose) (PAR) coarse-grained structure of n ADP-ribose units.
 
     Each unit is one residue ``PAR`` (``RESI PAR`` in ``top_RNA_mix.inp``) with
-    twelve beads: R1, R2, R3 (distal ribose), P1, P2 (diphosphate), C1, C2, C3
-    (adenosine ribose) and NA, NB, NC, ND (adenine). Units are joined
+    thirteen beads: R1, R2, R3 (distal ribose), P1, P2 (diphosphate), C1, C2, C3
+    (adenosine ribose) and NA, NB, NC, ND, NE (adenine: N9; C8/N7; C6/N1/N6;
+    C2/N3; C4/C5). Units are joined
     C3(i)-R1(i+1), the ribose(1'')->ribose(2') glycosidic bond; residue 1 is
     the 1'' end (the end attached to a protein) and residue n the 2' end. The
     chain is linear (no branches).

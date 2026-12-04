@@ -23,6 +23,19 @@ RS2   RC1   150.0      2.53   ! C2-NA for C
 RS2   RU1   150.0      2.53   ! C2-NA for U
 !bonds in base A
 RA1   RA2   200.0      1.63   ! A: NA-NB
+!## adenine (RA1-RA4) on the PAR-type sugar beads: the dAMP of the PY3 dye label (four-bead adenine, unchanged)
+PC2   RA1    165.6      1.95   ! C2 NA            AA:    1.96 +-  0.04  [PY3 dAMP, four-bead adenine]
+!## PAR five-bead adenine (PA1 = N9, PA2 = C8/N7, PA3 = C6/N1/N6, PA4 = C2/N3, PA5 = C4/C5). Term set as the HyRes TRP
+!## side chain; values fitted to the all-atom PAR15 frames (PAR/fit_base5.py): ring bonds by Boltzmann inversion; angles, impropers,
+!## the glycosidic dihedral and the C2-NA bond then refined so the CG spreads match all-atom (PAR/ibi_base5.py, 4 iterations).
+!## For the 8 fs time step, C2-NA-NE is softened to 0.5x and five ring bonds to 0.7x (marked); 3 x 20 ns stable at 8 fs.
+PC2   PA1    179.38    1.474   ! C2 NA  AA: 1.477 +- 0.035; refined to the all-atom spread; K = 0.7 x 256.25 for the 8 fs time step
+PA1   PA2    178.74    1.745   ! NA NB  AA: 1.746 +- 0.034; Boltzmann inversion; K = 0.7 x 255.35 for the 8 fs time step
+PA1   PA5    241.38    1.699   ! NA NE  AA: 1.700 +- 0.029; Boltzmann inversion; K = 0.7 x 344.83 for the 8 fs time step
+PA2   PA5    268.70    2.204   ! NB NE  AA: 2.205 +- 0.028; Boltzmann inversion; K = 0.7 x 383.86 for the 8 fs time step
+PA5   PA3    166.84    2.698   ! NE NC  AA: 2.699 +- 0.042; Boltzmann inversion
+PA5   PA4    254.63    2.454   ! NE ND  AA: 2.455 +- 0.029; Boltzmann inversion; K = 0.7 x 363.76 for the 8 fs time step
+PA3   PA4    136.54    3.417   ! NC ND  AA: 3.418 +- 0.047; Boltzmann inversion
 RA1   RA4   200.0      2.40   ! A: NA-ND
 RA2   RA3   120.0      3.06   ! A: NB-NC
 RA3   RA4   200.0      2.72   ! A: NC-ND
@@ -54,7 +67,6 @@ PP2   PC1     40.2      3.89   ! P2 C1            AA:    3.90 +-  0.09
 PC1   PC2    155.9      2.34   ! C1 C2            AA:    2.34 +-  0.04
 PC1   PC3    116.7      2.25   ! C1 C3            AA:    2.25 +-  0.05
 PC2   PC3     97.3      2.25   ! C2 C3            AA:    2.25 +-  0.05
-PC2   RA1    165.6      1.95   ! C2 NA            AA:    1.96 +-  0.04
 PC3   PR1     15.1      2.72   ! C3 +R1           AA:    2.73 +-  0.13
 
 
@@ -90,6 +102,17 @@ RS2   RC1   RC3  100.0      59.0  ! C2-NA-NC for C
 RS2   RU1   RU3  100.0      59.0  ! C2-NA-NC for U
 ! internal angle for A:
 RA1   RA2   RA3  160.0      88.0  !  NA-NB-NC
+!## adenine (RA1-RA4) on the PAR-type sugar beads: the dAMP of the PY3 dye label (four-bead adenine, unchanged)
+PC1   PC2   RA1     9.11    134.1   ! C1 C2 NA         AA:  130.59 +-  7.91  [PY3 dAMP, four-bead adenine]
+PC2   RA1   RA2   140.44    109.8   ! C2 NA NB         AA:  109.65 +-  2.48  [PY3 dAMP, four-bead adenine]
+PC2   RA1   RA4   101.54    119.5   ! C2 NA ND         AA:  119.25 +-  2.67  [PY3 dAMP, four-bead adenine]
+!## PAR five-bead adenine (PA1 = N9, PA2 = C8/N7, PA3 = C6/N1/N6, PA4 = C2/N3, PA5 = C4/C5). Term set as the HyRes TRP
+!## side chain; all values fitted to the all-atom PAR15 frames (PAR/fit_base5.py; angles: restricted-bending form)
+PC1   PC2   PA1     10.32    123.0   ! C1 C2 NA  AA: 121.52 +- 7.13; refined to the all-atom spread
+PC2   PA1   PA2     34.14    135.4   ! C2 NA NB  AA: 131.99 +- 3.26; refined to the all-atom spread
+PC2   PA1   PA5     11.65    151.8   ! C2 NA NE  AA: 148.11 +- 3.24; refined to the all-atom spread; K = 0.5 x 23.31 for the 8 fs time step
+PA2   PA5   PA3    115.70    114.4   ! NB NE NC  AA: 114.30 +- 1.98; refined to the all-atom spread
+PA1   PA5   PA4    247.24    111.5   ! NA NE ND  AA: 111.43 +- 1.66; refined to the all-atom spread
 RA2   RA3   RA4  100.0      72.0  !  NB-NC-ND
 RA3   RA4   RA1  100.0      84.0  !  NC-ND-NA
 ! internal angle for G:
@@ -108,9 +131,6 @@ PR3   PR2   PP1     3.27    125.4   ! R3 R2 P1         AA:  117.88 +- 10.02
 PR2   PP1   PP2     1.80    156.8   ! R2 P1 P2         AA:  140.30 +- 11.52
 PP1   PP2   PC1     2.90    139.6   ! P1 P2 C1         AA:  129.38 +- 11.93
 PP2   PC1   PC2     5.03    114.4   ! P2 C1 C2         AA:  110.29 +-  8.80
-PC1   PC2   RA1     9.11    134.1   ! C1 C2 NA         AA:  130.59 +-  7.91
-PC2   RA1   RA2   140.44    109.8   ! C2 NA NB         AA:  109.65 +-  2.48
-PC2   RA1   RA4   101.54    119.5   ! C2 NA ND         AA:  119.25 +-  2.67
 PC2   PC3   PR1    11.87     83.4   ! C2 C3 +R1        AA:   83.78 +-  8.43
 PC3   PR1   PR3     7.08    124.2   ! -C3 R1 R3        AA:  120.33 +-  8.43
 
@@ -149,6 +169,11 @@ RS1   RS2   RU1   RU3     55.0    1   -15.0    !
 !phi in A
 RS2   RA1   RA2   RA3      0.0    1     0.0   !C2-NA-NB-NC
 RA1   RA2   RA4   RA3     80.0    1     0.0   !NA-NB-ND-NC
+!## adenine (RA1-RA4) on the PAR-type sugar beads: the dAMP of the PY3 dye label (four-bead adenine, unchanged)
+PC1   PC2   RA1   RA2     1.90    1   -126.9   ! C1 C2 NA NB      AA: minimum at    53.1, R1=0.82 R2=0.63 R3=0.46  [PY3 dAMP, four-bead adenine]
+!## PAR five-bead adenine (PA1 = N9, PA2 = C8/N7, PA3 = C6/N1/N6, PA4 = C2/N3, PA5 = C4/C5). Term set as the HyRes TRP
+!## side chain; all values fitted to the all-atom PAR15 frames (PAR/fit_base5.py; angles: restricted-bending form)
+PC1   PC2   PA1   PA2     1.24    1   -142.7   ! C1 C2 NA NB  AA: minimum at 44.1; refined to the all-atom spread
 RA1   RA2   RA3   RA4     50.0    1   180.0   !NA-NB-NC-ND
 !phi in G
 RS2   RG1   RG2   RG3      0.0    1     0.0   !C2-NA-NB-NC
@@ -166,7 +191,6 @@ PR2   PP1   PP2   PC1     1.93    1    175.5   ! R2 P1 P2 C1      AA: minimum at
 PP1   PP2   PC1   PC2     0.28    1    -79.6   ! P1 P2 C1 C2      AA: minimum at   100.4, R1=0.23 R2=0.13 R3=0.12
 PC1   PC2   PC3   PR1    56.90    1    -16.4   ! C1 C2 C3 +R1     AA: minimum at   163.6, R1=0.99 R2=0.98 R3=0.95
 PC2   PC3   PR1   PR3     2.90    1    -80.4   ! C2 C3 +R1 +R3    AA: minimum at    99.6, R1=0.89 R2=0.65 R3=0.42
-PC1   PC2   RA1   RA2     1.90    1   -126.9   ! C1 C2 NA NB      AA: minimum at    53.1, R1=0.82 R2=0.63 R3=0.46
 
 
 IMPHI
@@ -197,8 +221,14 @@ RU1   RS2   RU2   RU3     20.0    0  -180.0
 PC3   PR1   PR3   PR2     12.4    0   -120.6   ! -C3 R1 R3 R2     AA: -120.59 +-  8.88
 PP1   PR2   PR3   PR1      3.6    0   -143.1   ! P1 R2 R3 R1      AA: -143.12 +- 16.51
 PP2   PC1   PC2   PC3      8.7    0    105.6   ! P2 C1 C2 C3      AA:  105.58 +- 10.61
-RA1   PC2   PC1   PC3     15.1    0   -110.8   ! NA C2 C1 C3      AA: -110.79 +-  8.06
-RA1   PC2   RA2   RA4     86.3    0      0.1   ! NA C2 NB ND      AA:    0.11 +-  3.37
+!## adenine (RA1-RA4) on the PAR-type sugar beads: the dAMP of the PY3 dye label (four-bead adenine, unchanged)
+RA1   PC2   PC1   PC3     15.1    0   -110.8   ! NA C2 C1 C3      AA: -110.79 +-  8.06  [PY3 dAMP, four-bead adenine]
+RA1   PC2   RA2   RA4     86.3    0      0.1   ! NA C2 NB ND      AA:    0.11 +-  3.37  [PY3 dAMP, four-bead adenine]
+!## PAR five-bead adenine (PA1 = N9, PA2 = C8/N7, PA3 = C6/N1/N6, PA4 = C2/N3, PA5 = C4/C5). Term set as the HyRes TRP
+!## side chain; all values fitted to the all-atom PAR15 frames (PAR/fit_base5.py; angles: restricted-bending form)
+PA1   PC2   PC1   PC3     31.84    0   -96.64   ! NA C2 C1 C3  AA: -97.8 +- 5.2; refined to the all-atom spread
+PA5   PA3   PA4   PA1    185.10    0    -0.15   ! NE NC ND NA  AA: -0.2 +- 2.3; refined to the all-atom spread
+PA5   PA3   PA4   PA2    147.31    0    -0.15   ! NE NC ND NB  AA: -0.1 +- 2.6; refined to the all-atom spread
 
 
 NONBONDED  NBXMOD 5  ATOM CDIEL SWITCH VATOM VDISTANCE VSWITCH -
@@ -219,9 +249,14 @@ RS1      0.00     -0.09922      2.2826   0.00     -0.09922     2.2826 !!        
 RS2      0.00     -0.08662      2.2826   0.00     -0.08662     2.2826 !!                         2.2826 !
 !# ADE
 RA1      0.00     -0.10193      1.8954   0.00     -0.10193     1.8954 !!                         1.9949 !
+PA1      0.00     -0.02850      1.6000   0.00     -0.02850     1.6000 !! PAR adenine, as proline N
 RA2      0.00     -0.11655      1.9309   0.00     -0.11655     1.9309 !!                         2.2566 !
+PA2      0.00     -0.10193      1.8215   0.00     -0.10193     1.8215 !! PAR adenine, as RA4
 RA3      0.00     -0.13116      2.0089   0.00     -0.13116     2.0089 !!                         2.2321 !
+PA3      0.00     -0.13116      2.0089   0.00     -0.13116     2.0089 !! PAR adenine, as RA3
 RA4      0.00     -0.10193      1.8215   0.00     -0.10193     1.8215 !!                         2.0239 !
+PA4      0.00     -0.10193      1.8215   0.00     -0.10193     1.8215 !! PAR adenine, as RA4
+PA5      0.00     -0.10193      1.8954   0.00     -0.10193     1.8954 !! PAR adenine NE (C4, C5), as RA1
 !# GUA
 RG1      0.00     -0.10193      1.8954   0.00     -0.10193     1.8954 !!                         1.9949 !
 RG2      0.00     -0.11655      1.9309   0.00     -0.11655     1.9309 !!                         2.2566 !
@@ -249,9 +284,14 @@ RP        RP        -0.08200       4.8680
 RS1       RS1       -0.09922       4.5652
 RS2       RS2       -0.08662       4.5652
 RA1       RA1       -0.10193       3.7908
+PA5       PA5       -0.10193       3.7908  ! PAR adenine NE, as RA1-RA1
+PA1       PA1       -0.02850       3.2000  ! PAR adenine NA (N9), as N-N
 RA2       RA2       -0.11655       3.8618
+PA2       PA2       -0.10193       3.6430  ! PAR adenine NB, as RA4-RA4
 RA3       RA3       -0.13116       4.0178
+PA3       PA3       -0.13116       4.0178  ! PAR adenine, copy of the RA line
 RA4       RA4       -0.10193       3.6430
+PA4       PA4       -0.10193       3.6430  ! PAR adenine, copy of the RA line
 RG1       RG1       -0.10193       3.7908
 RG2       RG2       -0.11655       3.8618
 RG3       RG3       -0.13116       3.8482
@@ -270,28 +310,34 @@ RP        CAL       -0.50000       4.6000           ! partially dehydrated Ca2+:
 
 ! for pairing 
 RA3       RU2       -0.12000       3.5000
+PA3       RU2       -0.12000       3.5000  ! PAR adenine, copy of the RA line
 RG3       RC2       -0.12000       3.5000
 RG4       RC3       -0.10000       3.8000
 RA4       RU3       -0.10000       4.0000
+PA4       RU3       -0.10000       4.0000  ! PAR adenine, copy of the RA line
 
 !# Aromatic-base pi-pi interactions
 A2F       RA1       -0.78000       4.5000
+A2F       PA5       -0.78000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 A2F       RG1       -0.78000       4.5000
 A2F       RC1       -0.72000       4.5000
 A2F       RU1       -0.76000       4.5000
 
 A2Y       RA1       -0.86000       4.5000
+A2Y       PA5       -0.86000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 A2Y       RG1       -0.96000       4.5000
 A2Y       RC1       -0.65000       4.5000
 A2Y       RU1       -0.86000       4.5000
 
 A2W       RA1       -0.86000       4.5000
+A2W       PA5       -0.86000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 A2W       RG1       -0.96000       4.5000
 A2W       RC1       -0.65000       4.5000
 A2W       RU1       -0.86000       4.5000
 
 !# ARG/LYS-base cation-pi interactions
 QdR       RA1       -0.13000       4.5000
+QdR       PA5       -0.13000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 QdR       RG1       -0.43000       4.5000
 QdR       RC1       -0.38000       4.5000
 QdR       RU1       -0.09000       4.5000
@@ -303,22 +349,26 @@ QdK       RU1       -0.17000       4.5000
 
 !# Gln/Asn-base interactions
 P4Q       RA1       -0.11000       4.5000
+P4Q       PA5       -0.11000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 P4Q       RG1       -0.45000       4.5000
 P4Q       RC1       -0.45000       4.5000
 P4Q       RU1       -0.41000       4.5000
 
 P5N       RA1       -0.41000       4.5000
+P5N       PA5       -0.41000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 P5N       RG1       -0.44000       4.5000
 P5N       RC1       -0.34000       4.5000
 P5N       RU1       -0.25000       4.5000
 
 !# Asp/Glu-base interactions
 QaD       RA1       -0.09000       4.5000
+QaD       PA5       -0.09000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 QaD       RG1       -0.26000       4.5000
 QaD       RC1       -0.31000       4.5000
 QaD       RU1       -0.21000       4.5000
 
 QaE       RA1       -0.19000       4.5000
+QaE       PA5       -0.19000       4.5000  ! PAR adenine, copy of the RA1 line (stacking partner is NE)
 QaE       RG1       -0.43000       4.5000
 !# QaE       RC1    --- too weak, IGNORE ---
 QaE       RU1       -0.10000       4.5000

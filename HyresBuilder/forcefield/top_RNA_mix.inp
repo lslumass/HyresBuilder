@@ -29,6 +29,13 @@ MASS   333 PP1   94.970   ! PAR P1  phosphate on the distal-ribose side; P + 4 O
 MASS   334 PP2   78.971   ! PAR P2  phosphate on the adenosine side; P + 3 O
 MASS   335 PC1   28.032   ! PAR C1  adenosine ribose, on C4'; half of CH-O-CH-CH2
 MASS   336 PC2   28.032   ! PAR C2  adenosine ribose, on C1'; half of CH-O-CH-CH2
+MASS   338 PA1   24.007   ! PAR adenine NA = N9 (nonbonded as the proline N; mass as the HyRes N bead, 24.007, not 14.007)
+MASS   339 PA2   27.026   ! PAR adenine NB = C8, H8, N7 (nonbonded as RA4)
+MASS   340 PA3   42.041   ! PAR adenine NC = C6, N1, N6 (nonbonded as RA3)
+MASS   341 PA4   27.026   ! PAR adenine ND = C2, H2, N3 (nonbonded as RA4)
+MASS   342 PA5   24.022   ! PAR adenine NE = C4, C5, fused-ring carbons (nonbonded and NBFIX as RA1)
+! PA2-PA5: masses of their atoms. PA1 (N9 alone, 14.0) takes the HyRes N mass instead, as N in HyRes;
+! with 14.0 the base ring is unstable at the 8 fs time step.
 MASS   337 PC3   43.045   ! PAR C3  adenosine ribose, centre of O-C-C-O (2',3'); CH + CH-OH
 
 DECL -C1
@@ -170,16 +177,19 @@ ATOM C1   PC1     0.00
 ATOM C2   PC2     0.00
 ATOM C3   PC3     0.00
 GROUP
-ATOM NA   RA1     0.00
-ATOM NB   RA2     0.00
-ATOM NC   RA3     0.00
-ATOM ND   RA4     0.00
+ATOM NA   PA1     0.00
+ATOM NB   PA2     0.00
+ATOM NC   PA3     0.00
+ATOM ND   PA4     0.00
+ATOM NE   PA5     0.00
 ! distal ribose triangle, diphosphate, adenosine ribose triangle
 BOND R1   R2        R1   R3        R2   R3
 BOND R2   P1        P1   P2        P2   C1
 BOND C1   C2        C1   C3        C2   C3
-! adenine
-BOND C2   NA        NA   NB        NA   ND        NB   NC        NC   ND
+! adenine, five beads, terms as the HyRes TRP side chain (CB CC CD CE CF = NA NB NE NC ND):
+! two triangles sharing NE (C4, C5): NA-NB-NE (imidazole) and NE-NC-ND (pyrimidine)
+BOND C2   NA        NA   NB        NA   NE        NB   NE
+BOND NE   NC        NE   ND        NC   ND
 ! link to the next unit
 BOND C3   +R1
 ! Angles. None has all three beads inside one ribose triangle. R1, R2, C1 and C2 each carry
@@ -192,25 +202,23 @@ BOND C3   +R1
 !   C3:  C2-C3-+R1  84 +-  9    (not C1-C3-+R1, 142 +- 7, reaches 177)
 ANGL R3   R2   P1        R2   P1   P2        P1   P2   C1
 ANGL P2   C1   C2        C1   C2   NA
-ANGL C2   NA   NB        C2   NA   ND
-ANGL NA   NB   NC        NB   NC   ND        NC   ND   NA
+ANGL C2   NA   NB        C2   NA   NE        NB   NE   NC        NA   NE   ND
 ! angles across the link
 ANGL C2   C3   +R1       -C3  R1   R3
 ! dihedrals along the backbone: rotation about R2-P1, P1-P2 and P2-C1
 DIHE R3   R2   P1   P2        R2   P1   P2   C1        P1   P2   C1   C2
 ! dihedrals across the link: side of the C triangle the next unit leaves from, and rotation about C3-R1
 DIHE C1   C2   C3   +R1       C2   C3   +R1  +R3
-! rotation of adenine about C2-NA, and inside adenine (as in iConRNA ADE)
+! rotation of adenine about C2-NA
 DIHE C1   C2   NA   NB
-DIHE NA   NB   ND   NC        NA   NB   NC   ND
 ! Impropers: one at each of R1, R2, C1 and C2, written as the dihedral
 !   substituent - centre - angle partner - third bead of the ribose triangle.
 ! The axis is then a triangle edge and the first angle is the restrained outer angle, so the
 ! dihedral is always defined. (Centre-first order lets three beads become collinear.)
 IMPR -C3  R1   R3   R2        P1   R2   R3   R1
 IMPR P2   C1   C2   C3        NA   C2   C1   C3
-! base, as in iConRNA ADE
-IMPR NA   C2   NB   ND
+! base planarity, as TRP: NE NC ND NA and NE NC ND NB
+IMPR NE   NC   ND   NA        NE   NC   ND   NB
 
 
 RESI MG+          2.00  !

@@ -246,6 +246,7 @@ XAN       A1F      -0.2000      4.9858
 XAN       QdR      -0.6000      4.8807
 !# xanthene stacking with RNA bases
 XAN       RA1      -0.3300      4.5000
+XAN       PA5      -0.3300      4.5000  ! PAR adenine, copy of the RA line
 XAN       RG1      -0.3700      4.5000
 XAN       RC1      -0.2500      4.5000
 XAN       RU1      -0.2000      4.5000
@@ -253,6 +254,7 @@ XAN       RU1      -0.2000      4.5000
 !  Starting values = 0.7 x the xanthene set above (two stacking beads per dye instead of one); T as U, DNA as RNA.
 !  NOT calibrated.
 XCJ       RA1      -0.2310      4.5000
+XCJ       PA5      -0.2310      4.5000  ! PAR adenine, copy of the RA line
 XCJ       RG1      -0.2590      4.5000
 XCJ       RC1      -0.1750      4.5000
 XCJ       RU1      -0.1400      4.5000
