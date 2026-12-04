@@ -2,4 +2,4 @@ Mutator
 =======
 
 .. automodule:: HyresBuilder.Mutator
-   :members: mutate
+   :members: mutate, mut

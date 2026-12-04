@@ -21,10 +21,22 @@ MASS   317 RU3   28.010   ! CO    base -C(=O)- for C, U
 MASS   318 MG    90.000   ! fully hydrated Mg2+
 MASS   320 CAL   90.000   ! fully hydrated Ca2+
 MASS   321 PHO   78.970   ! Polyphosphate -P(O2)O-
+! poly(ADP-ribose) (PAR), residue PAR; its adenine beads use RA1-RA4
+MASS   330 PR1   36.032   ! PAR R1  distal ribose, on C1''; half of O-CH-O-CH-CH2
+MASS   331 PR2   36.032   ! PAR R2  distal ribose, on C4''; half of O-CH-O-CH-CH2
+MASS   332 PR3   60.052   ! PAR R3  distal ribose, centre of O-C-C-O (2'',3''); 2 x CH-OH
+MASS   333 PP1   94.970   ! PAR P1  phosphate on the distal-ribose side; P + 4 O
+MASS   334 PP2   78.971   ! PAR P2  phosphate on the adenosine side; P + 3 O
+MASS   335 PC1   28.032   ! PAR C1  adenosine ribose, on C4'; half of CH-O-CH-CH2
+MASS   336 PC2   28.032   ! PAR C2  adenosine ribose, on C1'; half of CH-O-CH-CH2
+MASS   337 PC3   43.045   ! PAR C3  adenosine ribose, centre of O-C-C-O (2',3'); CH + CH-OH
 
 DECL -C1
 DECL +P
 DECL +C1
+DECL -C3
+DECL +R1
+DECL +R3
 
 AUTOGENERATE
 DEFA FIRS NTER LAST CTER
@@ -129,6 +141,76 @@ RESI PHO         -1.00  !
 GROUP                   !
 ATOM P    PHO    -1.00  !
 BOND P    +P
+
+
+! poly(ADP-ribose)
+! One ADP-ribose unit. Units are joined C3(i)-R1(i+1), the ribose(1'')->ribose(2') glycosidic bond.
+! The first unit of a chain is the 1'' end (protein side), the last unit the 2' end.
+!
+!                                      NB--NC
+!                                      |    |
+!                                      NA--ND
+!                                      |
+!   -C3--R1--R2--P1--P2--C1------------C2
+!         \  /             \           /
+!          R3               \---C3----/
+!                                |
+!                               +R1
+!
+RESI PAR         -2.00
+GROUP
+ATOM R1   PR1     0.00
+ATOM R2   PR2     0.00
+ATOM R3   PR3     0.00
+GROUP
+ATOM P1   PP1    -1.00
+ATOM P2   PP2    -1.00
+GROUP
+ATOM C1   PC1     0.00
+ATOM C2   PC2     0.00
+ATOM C3   PC3     0.00
+GROUP
+ATOM NA   RA1     0.00
+ATOM NB   RA2     0.00
+ATOM NC   RA3     0.00
+ATOM ND   RA4     0.00
+! distal ribose triangle, diphosphate, adenosine ribose triangle
+BOND R1   R2        R1   R3        R2   R3
+BOND R2   P1        P1   P2        P2   C1
+BOND C1   C2        C1   C3        C2   C3
+! adenine
+BOND C2   NA        NA   NB        NA   ND        NB   NC        NC   ND
+! link to the next unit
+BOND C3   +R1
+! Angles. None has all three beads inside one ribose triangle. R1, R2, C1 and C2 each carry
+! one substituent, placed by its bond, ONE outer angle and one improper. Of the two possible
+! outer angles the one that stays away from 180 degrees is used (all-atom PAR15, mean +- sd):
+!   R2:  R3-R2-P1  118 +- 10    (not R1-R2-P1, 147 +- 14, reaches 178)
+!   R1: -C3-R1-R3  120 +-  8    (not -C3-R1-R2, 128 +- 7, reaches 168)
+!   C1:  P2-C1-C2  110 +-  9    (as in RNA)
+!   C2:  C1-C2-NA  130 +-  8    (as in RNA)
+!   C3:  C2-C3-+R1  84 +-  9    (not C1-C3-+R1, 142 +- 7, reaches 177)
+ANGL R3   R2   P1        R2   P1   P2        P1   P2   C1
+ANGL P2   C1   C2        C1   C2   NA
+ANGL C2   NA   NB        C2   NA   ND
+ANGL NA   NB   NC        NB   NC   ND        NC   ND   NA
+! angles across the link
+ANGL C2   C3   +R1       -C3  R1   R3
+! dihedrals along the backbone: rotation about R2-P1, P1-P2 and P2-C1
+DIHE R3   R2   P1   P2        R2   P1   P2   C1        P1   P2   C1   C2
+! dihedrals across the link: side of the C triangle the next unit leaves from, and rotation about C3-R1
+DIHE C1   C2   C3   +R1       C2   C3   +R1  +R3
+! rotation of adenine about C2-NA, and inside adenine (as in iConRNA ADE)
+DIHE C1   C2   NA   NB
+DIHE NA   NB   ND   NC        NA   NB   NC   ND
+! Impropers: one at each of R1, R2, C1 and C2, written as the dihedral
+!   substituent - centre - angle partner - third bead of the ribose triangle.
+! The axis is then a triangle edge and the first angle is the restrained outer angle, so the
+! dihedral is always defined. (Centre-first order lets three beads become collinear.)
+IMPR -C3  R1   R3   R2        P1   R2   R3   R1
+IMPR P2   C1   C2   C3        NA   C2   C1   C3
+! base, as in iConRNA ADE
+IMPR NA   C2   NB   ND
 
 
 RESI MG+          2.00  !

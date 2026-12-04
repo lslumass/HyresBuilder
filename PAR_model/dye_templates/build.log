@@ -1,0 +1,8 @@
+PY3 (PAR probe, donor): Cy3 on N6-(6-aminohexyl)-dAMP at the 2′ end of PAR: 26 beads, charge -2
+DY5 (PAR probe, acceptor): Cy5 (IDT 5′ Cy5, no sulfonate), bonded to the P bead of DG1 of the DNA handle: 14 beads, charge +1
+RY3 (RNA probe, donor): Cy3 on the 5′ amino-C6 arm, bonded to the P bead of U1: 18 beads, charge -1
+RY5 (RNA probe, acceptor): sulfo-Cy5 on the 3′ amino arm of the 18-mer: 20 beads, charge -2
+PY3: 26 beads; chromophore heavy atoms taken from AMBER-DYES 34/35; RMSD to AMBER-DYES median 0.00 A, template 0.00 A; anchor-dye distance 29.5 A (ensemble 25.3 +- 2.0)
+DY5: 15 beads; chromophore heavy atoms taken from AMBER-DYES 30/31; RMSD to AMBER-DYES median 0.00 A, template 0.00 A; anchor-dye distance 10.2 A (ensemble 7.1 +- 1.6)
+RY3: 19 beads; chromophore heavy atoms taken from AMBER-DYES 34/35; RMSD to AMBER-DYES median 0.00 A, template 0.00 A; anchor-dye distance 21.1 A (ensemble 16.4 +- 2.5)
+RY5: 20 beads; chromophore heavy atoms taken from AMBER-DYES 36/37; RMSD to AMBER-DYES median 0.00 A, template 0.00 A; anchor-dye distance 23.7 A (ensemble 19.8 +- 2.0)

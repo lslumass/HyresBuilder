@@ -1,5 +1,5 @@
-rG4sFF
-======
+rG4sFF (legacy)
+===============
 
 .. automodule:: HyresBuilder.rG4sFF
    :members:

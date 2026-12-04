@@ -1,5 +1,5 @@
 # HyresBuilder: for running HyRes and iCon simulation.   
-**HyresBuilder** is a tool for preparing HyRes and iCon simulations, developped by ChenLab.    
+**HyresBuilder** is a tool for preparing HyRes and iCon simulations, developped by ChenLab. It covers HyRes proteins, iConRNA/iConDNA nucleic acids, metabolites, aminoglycosides and coarse-grained polymers (PEG, polyphosphate and others).    
 For details, please follow the related papers and the [docs](https://hyresbuilder.readthedocs.io):    
 1. [Xiaorong Liu and Jianhan Chen, PCCP, 2017, 19, 32421.](https://pubs.rsc.org/en/content/articlelanding/2017/cp/c7cp06736d)
 2. [Yumeng Zhang, Xiaorong Liu, and Jianhan Chen, JCIM, 2022, 62, 4523.](https://pubs.acs.org/doi/10.1021/acs.jcim.2c00974>)
@@ -9,13 +9,15 @@ For details, please follow the related papers and the [docs](https://hyresbuilde
 **Main functions:**
 1. Construct HyRes peptide structure from sequence or convert atomistic structure into HyRes model;   
 2. Construct iConNA model from sequence or convert atomistic structure into iConNA model;   
-3. Set up HyRes and/or iConNA force fields;   
+3. Generate PSF files, and mutate, phosphorylate or dye-label residues;   
+4. Set up HyRes and/or iConNA force fields and the OpenMM simulation;   
+5. Add restraints, rigid bodies, crowding, amyloid aging and umbrella sampling (see the [docs](https://hyresbuilder.readthedocs.io)).   
 
 # Run a demo [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/lslumass/HyresBuilder/blob/dev/HyRes_Quickstart.ipynb)   
 
 ## Dependencies:
-1. [OpenMM](https://openmm.org/)
-2. basis: numpy, numba, MDAnalysis
+1. [OpenMM](https://openmm.org/) with the CUDA platform, and numpy
+2. optional: scipy (pre-relaxation in `Relax`), mdtraj (selection- and DSSP-based helpers in `Restraints` and `Rigid`), MDAnalysis (some analysis scripts in [scripts](./scripts))
 
 PSF files are built by HyresBuilder's own pure-Python builder (`HyresBuilder.psfbuilder`), so psfgen is no longer needed.
 
@@ -29,16 +31,18 @@ PSF files are built by HyresBuilder's own pure-Python builder (`HyresBuilder.psf
 ### A. Construct HyRes peptides structure from sequence   
 1. from command line, use ```pepbuilder```:   
 ```
-usage: pepbuilder [-h] name sequence
+usage: pepbuilder [-h] [--linear] [--check-clash] name sequence
 
 Build a peptide chain from sequence: pepbuilder name sequence, output: name.pdb.
 
 positional arguments:
-  name        pdb file name, output will be name.pdb. default: hyres.pdb
-  sequence    Amino acid sequence (single-letter codes, e.g., ACDEFG)
+  name           pdb file name, output will be name.pdb. default: hyres.pdb
+  sequence       Amino acid sequence (single-letter codes, e.g., ACDEFG)
 
 options:
-  -h, --help  show this help message and exit
+  -h, --help     show this help message and exit
+  --linear       Build linear chain using base conformation only
+  --check-clash  Check for CA clashes and rebuild if found (default: False)
 ```
 2. from script, use module of ```PeptideBuilder.build_peptide```:
 ```
@@ -57,12 +61,12 @@ NABuilder: build iConRNA/iConDNA from sequence
 positional arguments:
   name        output name stem, produces name.pdb
   seq         sequence in one-letter codes; RNA: A/U/C/G (e.g. AUCGAUCG or A100); DNA: lowercase d prefix (e.g. dATCG or
-              dA100); polyP: P followed by count (e.g. P10); PEG: EO followed by count (e.g. EO20)
+              dA100); polyP: P followed by count (e.g. P10); PEG: EO followed by count (e.g. EO20); poly(ADP-ribose): PAR followed by count (e.g. PAR15)
 
 options:
   -h, --help  show this help message and exit
 ```
-2. from script, use ```iConBuilder.build_rna``` (or ```build_dna```, ```build_polyP```, ```build_peg```):   
+2. from script, use ```iConBuilder.build_rna``` (or ```build_dna```, ```build_polyP```, ```build_peg```, ```build_par```):   
 ```
 from HyresBuilder import iConBuilder
 iConBuilder.build_rna("name", "sequence")
@@ -82,7 +86,7 @@ usage: ../scripts/omm_relax.py your_raw_pdb.pdb relaxed.pdb
 
 1. from command line, use ```convert2cg```:   
 ```
-usage: convert2cg [-h] [--hydrogen] [--terminal TERMINAL] aa cg
+usage: convert2cg [-h] [--hydrogen] [--terminal TERMINAL] [--renumber] [--charmm] aa cg
 
 Convert2CG: All-atom to HyRes/iConRNA converting
 
@@ -92,9 +96,15 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --hydrogen            add backbone amide hydrogen (HN only), default False
+  --hydrogen            add backbone amide hydrogen (H-N only), default False
   --terminal TERMINAL, -t TERMINAL
                         Charge status of terminus: neutral, charged, NT, CT
+  --renumber            renumber each segment's residues to start from 1 if it
+                        does not already, default False
+  --charmm              input is a CHARMM-style PDB whose DNA bases are named
+                        like RNA; rename ADE->DAD, GUA->DGU, CYT->DCY,
+                        THY->DTH before conversion so the chains are treated
+                        as DNA, default False
 ```
 **Note:** if your pdb doesn't have backbone amide hydrogen (H-N), use ```--hydrogen``` to add   
 **Note:** ternimal is for setting the charged status of peptides   
@@ -115,7 +125,10 @@ Convert2CG.at2cg(AA_pdb, CG_pdb, terminal="neutral")
 2. Create psf from CG PDB:   
 **from command line, use ```genpsf```:**     
 ```
-usage: genpsf [-h] [-t {neutral,charged,NT,CT,positive}] pdb psf
+usage: genpsf [-h] [-t {neutral,charged,NT,CT,positive}] [--icon] [--fast]
+              [-p PDB_LIST [PDB_LIST ...]] [-n NUM_LIST [NUM_LIST ...]]
+              [--custom CUSTOM]
+              pdb psf
 
 generate PSF for Hyres/iCon systems
 
@@ -127,6 +140,13 @@ options:
   -h, --help            show this help message and exit
   -t {neutral,charged,NT,CT,positive}, --ter {neutral,charged,NT,CT,positive}
                         Terminal charged status (choose from ['neutral', 'charged', 'NT', 'CT', 'positive']) (default: neutral)
+  --icon                Use iConRNA topologies instead of HyRes_iConRNA topologies (default: False)
+  --fast                Use fast replication path with custom PDB files and numbers (requires -p and -n) (default: False)
+  -p PDB_LIST [PDB_LIST ...], --pdb_list PDB_LIST [PDB_LIST ...]
+                        List of PDB files for custom model (required when --fast is set) (default: None)
+  -n NUM_LIST [NUM_LIST ...], --num_list NUM_LIST [NUM_LIST ...]
+                        List of numbers of each molecule type for custom model (required when --fast is set) (default: None)
+  --custom CUSTOM       Add custom metabolite residues (comma-separated, e.g., 'ABC,UVW') (default: None)
 ```
 **from script, use ```GenPsf.genpsf```:**   
 ```
@@ -134,10 +154,19 @@ from HyresBuilder import GenPsf
 GenPsf.genpsf("input_pdb", "output_psf", terminal="neutral")
 ```
 
+## Mutate, phosphorylate or label residues (optional):
+```mutate``` changes residues of a CG PDB and writes a new PDB; run ```genpsf``` afterwards.
+```
+mutate input.pdb output.pdb -s 123 -m ALA                 # point mutation
+mutate input.pdb output.pdb -s 23 45 67 -m SEP TPO PTR    # phosphorylation
+mutate input.pdb output.pdb -s 5 120 -m A48 A59           # Alexa 488 / Alexa 594 on cysteines
+mutate rna.pdb rna_mut.pdb -s 10 20 -m GUA CYT -d R001    # RNA
+```
+
 ## Run simulation:
 [run_latest.py](./scripts/run_latest.py) is used for running simulation. 
 ```
-usage: run_latest.py [-h] [-c PDB] [-p PSF] [-o OUT] [-t TEMP] [-b BOX [BOX ...]] [-s SALT] [-e ENS] [-m MG]
+usage: run_latest.py [-h] [-c PDB] [-p PSF] [-o OUT] [-t TEMP] [-b BOX [BOX ...]] [-s SALT] [-e ENS] [-m MG] [-r CUSTOM]
 
 options:
   -h, --help            show this help message and exit
@@ -150,13 +179,16 @@ options:
   -s SALT, --salt SALT  salt concentration in mM, default is 150.0 mM
   -e ENS, --ens ENS     simulation ensemble, NPT, NVT, or non, non is for non-periodic system
   -m MG, --Mg MG        Mg2+ concentration in mM
+  -r CUSTOM, --custom CUSTOM
+                        Add custom residues (comma-separated, e.g., 'ABC,UVW')
 ```
+Scripts for other systems are in [scripts](./scripts): `run_latest_Mg.py` (explicit Mg2+/Ca2+), `run_latest_rG4s.py` (RNA G-quadruplexes), `run_latest_Metabolite.py`, `run_latest_crowding_effect.py`, `run_iConRNA.py` (original iConRNA model) and `run_resume.py` (continue from a checkpoint). See the [docs](https://hyresbuilder.readthedocs.io) for the workflow, restraints, rigid bodies and other extensions.
 
 **Simple examples:**
 1. simulate single chain in non-periodic system under 150 mM NaCl at 298 K:   
 ```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e non -s 150```
 2. simulate RNA chain with 5 mM MgCl2 in a 10 nm cubic box at 298 K:   
-```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e NVT -b 10 -s 150 -m 5```
+```python run_latest_Mg.py -c conf.pdb -p conf.psf -o test -t 298 -e NVT -b 10 -s 150 -m 5```
 3. slab simulation of condensate at 15x15x50 nm rectangle box:   
 ```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e NVT -b 15 15 50 -s 150```
 

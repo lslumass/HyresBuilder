@@ -26,7 +26,7 @@ Restraint types provided
 All forces are added directly to the provided ``openmm.System`` object in
 place, so these functions must be called before the ``Context``/``Simulation``
 is created (with :func:`HyresBuilder.utils.setup`, use its ``modification``
-hook). Energies have no factor 1/2: U = k * |Δr|².
+hook). Energies have no factor 1/2: ``U = k * |Δr|²``.
 
 Dependencies
 ------------

@@ -58,7 +58,7 @@ Columns (whitespace-separated):
 
 Notes from the Grossfield WHAM manual and source (v2.0.4 and v2.1.0):
 
-* WHAM assumes the bias :math:`V = \frac{1}{2}K(x - x_0)^2`, the same form as
+* WHAM assumes the bias :math:`V = \\frac{1}{2}K(x - x_0)^2`, the same form as
   the ``0.5*fc_pull*(cv-r0)^2`` bias used here, so no factor of 2 is needed.
 * WHAM works in kcal/mol by default (``k_B_DEFAULT`` in ``wham.h``), and
   :func:`wham` passes no ``units`` argument, hence the division by 4.184.

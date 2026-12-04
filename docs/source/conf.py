@@ -19,8 +19,30 @@ MOCK_MODULES = [
 for mod in MOCK_MODULES:
     sys.modules[mod] = MagicMock()
 
-# `from openmm import *` must provide the names used at import time (e.g. annotations)
-sys.modules['openmm'].__all__ = ['System']
+# `from openmm import *` (and openmm.app, openmm.unit) must provide every name
+# the package uses at import time, e.g. in annotations and default arguments.
+# A name missing here makes the import of that module fail with a NameError,
+# and its API page comes out empty. Add new OpenMM names to these lists.
+sys.modules['openmm'].__all__ = [
+    'AmoebaGeneralizedKirkwoodForce', 'AmoebaMultipoleForce', 'AmoebaVdwForce', 'AmoebaWcaDispersionForce',
+    'AndersenThermostat', 'CMAPTorsionForce', 'CMMotionRemover', 'Context', 'CustomAngleForce',
+    'CustomBondForce', 'CustomCVForce', 'CustomCentroidBondForce', 'CustomExternalForce', 'CustomGBForce',
+    'CustomHbondForce', 'CustomManyParticleForce', 'CustomNonbondedForce', 'CustomTorsionForce', 'Force',
+    'GBSAOBCForce', 'HarmonicAngleForce', 'HarmonicBondForce', 'LangevinIntegrator',
+    'LangevinMiddleIntegrator', 'LocalEnergyMinimizer', 'MonteCarloAnisotropicBarostat',
+    'MonteCarloBarostat', 'MonteCarloFlexibleBarostat', 'MonteCarloMembraneBarostat', 'NonbondedForce',
+    'OutOfPlaneSite', 'PeriodicTorsionForce', 'Platform', 'RBTorsionForce', 'System', 'Vec3',
+    'VerletIntegrator', 'XmlSerializer',
+]
+sys.modules['openmm.app'].__all__ = [
+    'AllBonds', 'Atom', 'Chain', 'CharmmParameterSet', 'CharmmPsfFile', 'CutoffNonPeriodic',
+    'CutoffPeriodic', 'HBonds', 'PDBFile', 'Residue', 'Simulation', 'Topology',
+]
+sys.modules['openmm.unit'].__all__ = [
+    'Quantity', 'Unit', 'amu', 'atmosphere', 'dalton', 'daltons', 'degrees', 'elementary_charge',
+    'kelvin', 'kilocalorie_per_mole', 'kilojoule', 'kilojoule_per_mole', 'minute', 'mole', 'nanometer',
+    'nanometers', 'picosecond', 'picoseconds', 'psi', 'radians', 'second',
+]
 
 # 2. Specifically handle the 'unit' name error
 # Create a mock for unit and inject it into builtins

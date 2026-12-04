@@ -2,4 +2,4 @@ RigidBody
 =========
 
 .. automodule:: HyresBuilder.Rigid
-   :members: createRigidBodies, createRigidSegments, createRigidComplex
+   :members: createRigidSegments, createRigidComplex, createRigidCA, RigidSmallMols, resolveBodiesToIndices, createRigidBodies, removeIntraBodyInteractions

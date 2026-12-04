@@ -53,22 +53,23 @@ PSF/PDB, build the custom force field, add a 25-step ``MonteCarloBarostat``
 for NPT, and create a CUDA (mixed precision) ``Simulation`` with positions
 and velocities set. They differ in the builder used and the files loaded:
 
-* :func:`setup` — general entry point; :func:`FFs.buildSystem`; loads
-  Protein, RNA, DNA, AGs, Metabolite, Polymer, Adduct (+ optional custom
-  ``.itp``).
+* :func:`setup` — general entry point; :func:`~HyresBuilder.FFs.buildSystem`; loads
+  Protein, RNA, DNA, AGs (+ optional custom ``.itp``). Metabolite, Polymer
+  and Adduct are loaded only when the PSF needs them (:func:`optional_ff`);
+  the same holds for the setups below that list them.
 * :func:`setup_crowd` — same as :func:`setup`, plus side-chain epsilon
   scaled by ``crowding_factor`` at parameter load
   (:func:`scale_sidechain_eps`).
-* :func:`setup2` — older argument-style variant; :func:`FFs.buildSystem`;
+* :func:`setup2` — older argument-style variant; :func:`~HyresBuilder.FFs.buildSystem`;
   loads Protein, RNA, Polymer.
-* :func:`rG4s_setup` — RNA G-quadruplexes; :func:`FFs.rG4sSystem`; loads
+* :func:`rG4s_setup` — RNA G-quadruplexes; :func:`~HyresBuilder.FFs.rG4sSystem`; loads
   Protein, RNA, AGs, Polymer and passes the G–G strength ``GG``.
-* :func:`iConRNA_setup` — original iConRNA model; :func:`FFs.iConRNASystem`;
+* :func:`iConRNA_setup` — original iConRNA model; :func:`~HyresBuilder.FFs.iConRNASystem`;
   loads ``top_RNA``/``param_RNA`` plus Protein, DNA, AGs, Metabolite, Polymer,
   Adduct (+ optional custom ``.itp``).
-* :func:`setupMg` — explicit Mg²⁺/Ca²⁺ systems; :func:`FFs.buildMgSystem`;
+* :func:`setupMg` — explicit Mg²⁺/Ca²⁺ systems; :func:`~HyresBuilder.FFs.buildMgSystem`;
   loads Protein, RNA, AGs, Metabolite, Polymer, Adduct.
-* :func:`iConDNA_setup` — iConDNA systems; :func:`FFs.iConDNASystem`;
+* :func:`iConDNA_setup` — iConDNA systems; :func:`~HyresBuilder.FFs.iConDNASystem`;
   loads Protein, DNA, AGs, Metabolite, Polymer, Adduct.
 
 Each returns a ``(system, sim)`` tuple. Each also calls
@@ -466,6 +467,73 @@ def load_ff(model: str) -> tuple[str, str]:
 
     return top_inp, param_inp
 
+def optional_ff(psf_file, custom=None, verbose=True):
+    """
+    Topology and parameter files of the optional force fields needed by a PSF.
+
+    The Metabolite, Polymer and Adduct files reuse protein and RNA bead types,
+    so an entry in them can replace a protein or RNA parameter with the same
+    types. They are therefore loaded only when the PSF contains one of their
+    residues:
+
+    - a residue of ``top_metabolome`` / ``top_polymer`` / ``top_adducts``
+      loads that force field;
+    - Adduct also loads Metabolite (its residues use Metabolite types);
+    - with custom ``.itp`` molecules, or a residue found in none of the
+      topology files, all three are loaded.
+
+    Args:
+        psf_file (str): CHARMM PSF of the system.
+        custom: the ``--custom`` option of the run script (any true value
+            loads all three).
+        verbose (bool): print which optional force fields are loaded.
+
+    Returns:
+        tuple[list[str], list[str]]: ``(top_files, param_files)`` in the
+        order Metabolite, Polymer, Adduct.
+    """
+    def resnames(top):
+        names = set()
+        with open(top) as fh:
+            for line in fh:
+                f = line.split()
+                if len(f) >= 2 and f[0].upper() in ('RESI', 'PRES'):
+                    names.add(f[1].upper())
+        return names
+
+    # residue names in the PSF
+    in_psf, n = set(), 0
+    with open(psf_file) as fh:
+        for line in fh:
+            if '!NATOM' in line:
+                n = int(line.split()[0])
+                break
+        for _ in range(n):
+            f = fh.readline().split()
+            if len(f) >= 4:
+                in_psf.add(f[3].upper())
+
+    optional = ['Metabolite', 'Polymer', 'Adduct']
+    core = set()
+    for model in ('Protein', 'RNA', 'DNA', 'AGs'):
+        core |= resnames(load_ff(model)[0])
+    need = [m for m in optional if in_psf & resnames(load_ff(m)[0])]
+    if 'Adduct' in need and 'Metabolite' not in need:
+        need.append('Metabolite')
+    unknown = in_psf - core - set().union(*(resnames(load_ff(m)[0]) for m in optional))
+    if custom or unknown:
+        need = optional
+    need = [m for m in optional if m in need]
+    if verbose:
+        print('optional force fields loaded: ' + (', '.join(need) if need else 'none'))
+    tops, pars = [], []
+    for m in need:
+        t, p = load_ff(m)
+        tops.append(t)
+        pars.append(p)
+    return tops, pars
+
+
 def estimate_lmd(cNa, cMg, length, Rg, T):
     """
     Roughly estimate the P–Mg²⁺ scaling factor ``lmd`` for an RNA.
@@ -647,7 +715,7 @@ def setup(params, modification=None):
     files via :func:`load_ff` plus optional custom molecules; read PDB/PSF and
     call ``psf.createSystem`` (cutoff 1.2 nm, switch 1.1 nm, ``HBonds``
     constraints, ``CutoffPeriodic`` or ``CutoffNonPeriodic`` for ``'non'``);
-    build the force field with :func:`FFs.buildSystem`; add a
+    build the force field with :func:`~HyresBuilder.FFs.buildSystem`; add a
     ``MonteCarloBarostat`` (every 25 steps) for NPT; create a
     ``LangevinIntegrator``.
 
@@ -689,7 +757,7 @@ def setup(params, modification=None):
                                        set. Falsy values skip this.
 
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.buildSystem`,
+                                           passed to :func:`~HyresBuilder.FFs.buildSystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -774,11 +842,9 @@ def setup(params, modification=None):
     top_RNA, param_RNA = load_ff('RNA')
     top_DNA, param_DNA = load_ff('DNA')
     top_AGs, param_AGs = load_ff('AGs')
-    top_mets, param_mets = load_ff('Metabolite')
-    top_poly, param_poly = load_ff('Polymer')
-    top_add, param_add = load_ff('Adduct')
-    top_list = [top_pro, top_RNA, top_DNA, top_AGs, top_mets, top_poly, top_add]
-    param_list = [param_pro, param_RNA, param_DNA, param_AGs, param_mets, param_poly, param_add]
+    top_opt, param_opt = optional_ff(params.psf, getattr(params, 'custom', None))   # Metabolite, Polymer, Adduct: only if needed
+    top_list = [top_pro, top_RNA, top_DNA, top_AGs] + top_opt
+    param_list = [param_pro, param_RNA, param_DNA, param_AGs] + param_opt
     if params.custom:
         custom_list = [mol.strip() for mol in params.custom.split(',')]
         custom_tops = []
@@ -946,7 +1012,7 @@ def setup_crowd(params, crowding_factor=1.0, modification=None):
     files via :func:`load_ff` plus optional custom molecules; read PDB/PSF and
     call ``psf.createSystem`` (cutoff 1.2 nm, switch 1.1 nm, ``HBonds``
     constraints, ``CutoffPeriodic`` or ``CutoffNonPeriodic`` for ``'non'``);
-    build the force field with :func:`FFs.buildSystem`; add a
+    build the force field with :func:`~HyresBuilder.FFs.buildSystem`; add a
     ``MonteCarloBarostat`` (every 25 steps) for NPT; create a
     ``LangevinIntegrator``.
 
@@ -992,7 +1058,7 @@ def setup_crowd(params, crowding_factor=1.0, modification=None):
                                            scaling, identical to :func:`setup`).
 
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.buildSystem`,
+                                           passed to :func:`~HyresBuilder.FFs.buildSystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -1077,11 +1143,9 @@ def setup_crowd(params, crowding_factor=1.0, modification=None):
     top_RNA, param_RNA = load_ff('RNA')
     top_DNA, param_DNA = load_ff('DNA')
     top_AGs, param_AGs = load_ff('AGs')
-    top_mets, param_mets = load_ff('Metabolite')
-    top_poly, param_poly = load_ff('Polymer')
-    top_add, param_add = load_ff('Adduct')
-    top_list = [top_pro, top_RNA, top_DNA, top_AGs, top_mets, top_poly, top_add]
-    param_list = [param_pro, param_RNA, param_DNA, param_AGs, param_mets, param_poly, param_add]
+    top_opt, param_opt = optional_ff(params.psf, getattr(params, 'custom', None))   # Metabolite, Polymer, Adduct: only if needed
+    top_list = [top_pro, top_RNA, top_DNA, top_AGs] + top_opt
+    param_list = [param_pro, param_RNA, param_DNA, param_AGs] + param_opt
     if params.custom:
         custom_list = [mol.strip() for mol in params.custom.split(',')]
         custom_tops = []
@@ -1158,7 +1222,7 @@ def setup2(args, dt, lmd=0, pressure=1*unit.atmosphere, friction=0.1/unit.picose
 
     Loads Protein, RNA and Polymer files only, uses a fixed reference
     dielectric (``er = cal_er(temp) * 60.0 / 77.6``), builds the force field
-    with :func:`FFs.buildSystem` (no ``modification`` hook), adds a 25-step
+    with :func:`~HyresBuilder.FFs.buildSystem` (no ``modification`` hook), adds a 25-step
     ``MonteCarloBarostat`` for NPT, and uses a ``LangevinMiddleIntegrator``
     on CUDA (mixed precision). Cutoff 1.2 nm, switch 1.1 nm.
 
@@ -1296,7 +1360,7 @@ def rG4s_setup(params, GG=3.0, modification=None):
     :func:`load_ff`; read PDB/PSF and call ``psf.createSystem`` (cutoff 1.2
     nm, switch 1.1 nm, ``HBonds`` constraints, ``CutoffPeriodic`` or
     ``CutoffNonPeriodic`` for ``'non'``); build the force field with
-    :func:`FFs.rG4sSystem`; add a ``MonteCarloBarostat`` (every 25 steps) for
+    :func:`~HyresBuilder.FFs.rG4sSystem`; add a ``MonteCarloBarostat`` (every 25 steps) for
     NPT; create a ``LangevinMiddleIntegrator``. Note that the ``'RNA'`` files
     (``param_RNA_mix``) are loaded, not ``param_rG4s``.
 
@@ -1333,7 +1397,7 @@ def rG4s_setup(params, GG=3.0, modification=None):
                     builder as ``DH_params['GG']``; tune to match experimental
                     Tm. Default ``3.0``.
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.rG4sSystem`,
+                                           passed to :func:`~HyresBuilder.FFs.rG4sSystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -1478,7 +1542,7 @@ def iConRNA_setup(params, modification=None):
     via :func:`load_ff` and optional custom molecules; read PDB/PSF and call
     ``psf.createSystem`` (cutoff 1.8 nm, switch 1.6 nm, ``HBonds``
     constraints, ``CutoffPeriodic`` or ``CutoffNonPeriodic`` for ``'non'``);
-    build the force field with :func:`FFs.iConRNASystem`; add a
+    build the force field with :func:`~HyresBuilder.FFs.iConRNASystem`; add a
     ``MonteCarloBarostat`` (every 25 steps) for NPT; create a
     ``LangevinMiddleIntegrator``.
 
@@ -1519,7 +1583,7 @@ def iConRNA_setup(params, modification=None):
                                        set. Falsy values skip this.
 
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.iConRNASystem`,
+                                           passed to :func:`~HyresBuilder.FFs.iConRNASystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -1604,11 +1668,9 @@ def iConRNA_setup(params, modification=None):
     top_AGs, param_AGs = load_ff('AGs')
     top_pro, param_pro = load_ff('Protein')
     top_DNA, param_DNA = load_ff('DNA')
-    top_mets, param_mets = load_ff('Metabolite')
-    top_poly, param_poly = load_ff('Polymer')
-    top_add, param_add = load_ff('Adduct')
-    top_list = [top_pro, top_RNA, top_DNA, top_AGs, top_mets, top_poly, top_add]
-    param_list = [param_pro, param_RNA, param_DNA, param_AGs, param_mets, param_poly, param_add]
+    top_opt, param_opt = optional_ff(params.psf, getattr(params, 'custom', None))   # Metabolite, Polymer, Adduct: only if needed
+    top_list = [top_pro, top_RNA, top_DNA, top_AGs] + top_opt
+    param_list = [param_pro, param_RNA, param_DNA, param_AGs] + param_opt
     if params.custom:
         custom_list = [mol.strip() for mol in params.custom.split(',')]
         custom_tops = []
@@ -1680,7 +1742,7 @@ def setupMg(params, modification=None):
     """
     Build and initialize a simulation with explicit Mg²⁺/Ca²⁺ ions.
 
-    Same as :func:`setup` except that it uses :func:`FFs.buildMgSystem`
+    Same as :func:`setup` except that it uses :func:`~HyresBuilder.FFs.buildMgSystem`
     (which applies a fixed er = 20 to Debye–Hückel pairs among backbone ``P``
     and ``MG``/``CAL`` beads and ``er`` to all other pairs), does not support
     custom ``.itp`` molecules, and uses a ``LangevinMiddleIntegrator``.
@@ -1691,7 +1753,7 @@ def setupMg(params, modification=None):
     :func:`load_ff`; read PDB/PSF and call ``psf.createSystem`` (cutoff 1.2
     nm, switch 1.1 nm, ``HBonds`` constraints, ``CutoffPeriodic`` or
     ``CutoffNonPeriodic`` for ``'non'``); build the force field with
-    :func:`FFs.buildMgSystem`; add a ``MonteCarloBarostat`` (every 25 steps)
+    :func:`~HyresBuilder.FFs.buildMgSystem`; add a ``MonteCarloBarostat`` (every 25 steps)
     for NPT; create a ``LangevinMiddleIntegrator``.
 
     Args:
@@ -1724,7 +1786,7 @@ def setupMg(params, modification=None):
                                        (e.g. ``'0'``).
 
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.buildMgSystem`,
+                                           passed to :func:`~HyresBuilder.FFs.buildMgSystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -1804,10 +1866,8 @@ def setupMg(params, modification=None):
     top_RNA, param_RNA = load_ff('RNA')
     top_DNA, param_DNA = load_ff('DNA')
     top_AGs, param_AGs = load_ff('AGs')
-    top_mets, param_mets = load_ff('Metabolite')
-    top_poly, param_poly = load_ff('Polymer')
-    top_add, param_add = load_ff('Adduct')
-    ffparams = CharmmParameterSet(top_RNA, param_RNA, top_pro, param_pro, top_AGs, param_AGs, top_mets, param_mets, top_poly, param_poly, top_add, param_add)
+    top_opt, param_opt = optional_ff(params.psf)   # Metabolite, Polymer, Adduct: only if needed
+    ffparams = CharmmParameterSet(top_RNA, top_pro, top_AGs, *top_opt, param_RNA, param_pro, param_AGs, *param_opt)
 
     print('\n################## load coordinates and topology ###################')
     # 5. import coordinates and topology form charmm pdb and psf
@@ -1869,7 +1929,7 @@ def iConDNA_setup(params, modification=None):
     :func:`load_ff` (no RNA files); read PDB/PSF and call ``psf.createSystem``
     (cutoff 1.2 nm, switch 1.1 nm, ``HBonds`` constraints, ``CutoffPeriodic``
     or ``CutoffNonPeriodic`` for ``'non'``); build the force field with
-    :func:`FFs.iConDNASystem`; add a ``MonteCarloBarostat`` (every 25 steps)
+    :func:`~HyresBuilder.FFs.iConDNASystem`; add a ``MonteCarloBarostat`` (every 25 steps)
     for NPT; create a ``LangevinIntegrator``.
 
     Args:
@@ -1902,7 +1962,7 @@ def iConDNA_setup(params, modification=None):
                                        (e.g. ``'0'``).
 
         modification (callable, optional): Function ``modification(system)``
-                                           passed to :func:`FFs.iConDNASystem`,
+                                           passed to :func:`~HyresBuilder.FFs.iConDNASystem`,
                                            which calls it after its built-in
                                            forces are added. Default ``None``.
 
@@ -1981,10 +2041,8 @@ def iConDNA_setup(params, modification=None):
     top_pro, param_pro = load_ff('Protein')
     top_DNA, param_DNA = load_ff('DNA')
     top_AGs, param_AGs = load_ff('AGs')
-    top_mets, param_mets = load_ff('Metabolite')
-    top_poly, param_poly = load_ff('Polymer')
-    top_add, param_add = load_ff('Adduct')
-    ffparams = CharmmParameterSet(top_DNA, param_DNA, top_pro, param_pro, top_AGs, param_AGs, top_mets, param_mets, top_poly, param_poly, top_add, param_add)
+    top_opt, param_opt = optional_ff(params.psf)   # Metabolite, Polymer, Adduct: only if needed
+    ffparams = CharmmParameterSet(top_DNA, top_pro, top_AGs, *top_opt, param_DNA, param_pro, param_AGs, *param_opt)
 
     print('\n################## load coordinates and topology ###################')
     # 5. import coordinates and topology form charmm pdb and psf

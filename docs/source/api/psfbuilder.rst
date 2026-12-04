@@ -2,4 +2,4 @@ psfbuilder
 ==========
 
 .. automodule:: HyresBuilder.psfbuilder
-   :members: PsfBuilder
+   :members: PsfBuilder, summarize_psf

@@ -41,7 +41,7 @@ Prefix    Molecule                            Example IDs
 ``R``     RNA                                 R001, R002, ...
 ``D``     DNA                                 D001, D002, ...
 ``I``     Ions (MG+, SMG, CA+)                I001, I002, ...
-``S``     Polymers (PHO, PEG, QDM, BZM)       S001, S002, ...
+``S``     Polymers (PHO, PEG, QDM, BZM, PAR)  S001, S002, ...
 ``M``     Metabolites, incl. AGs (e.g. KAN)   M001, M002, ...
 ========  ==================================  ===============
 
@@ -476,10 +476,14 @@ aas = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
        "SEP", "TPO", "PTR",           # phosphoserine, phosphothreonine, phosphotyrosine
        "A48", "A59",                  # Alexa Fluor 488 / 594 on Cys
        "C3B", "C66"]                  # Cy3B / CF660R on Cys (C2R maleimide)
-rnas = ["ADE", "GUA", "CYT", "URA", "A", "G", "C", "U", "R59", "R48"]
-dnas = ["DAD", "DCY", "DTH", "DGU", "DA", "DG", "DC", "DT"]
+rnas = ["ADE", "GUA", "CYT", "URA", "A", "G", "C", "U", "R59", "R48",
+        "RY3", "RY5",                 # Cy3 (NHS) on the RNA 5' end, Cy5 (NHS) on the RNA 3' end
+        "RN5", "RN3"]                 # IDT Cy5 on the RNA 5' end, IDT Cy3 on the RNA 3' end
+dnas = ["DAD", "DCY", "DTH", "DGU", "DA", "DG", "DC", "DT",
+        "DY5", "DY3"]                 # Cy5 on the DNA 5' end, Cy3 on the DNA 3' end
 ions = ["MG+", "SMG", "CA+"]
-polymer = ['PHO', 'PEG', 'QDM', 'BZM', 'LMA', 'BMA', 'HEM', 'PGC']
+polymer = ['PHO', 'PEG', 'QDM', 'BZM', 'LMA', 'BMA', 'HEM', 'PGC',
+           'PAR']                     # poly(ADP-ribose), residue PAR of top_RNA_mix.inp
 auto_polymer = ['PHO']     # polymers relying on automatic angles/dihedrals in the fast path
 metabolites = ['KAN', 'LLL', 'SRY',
                'UN1', 'AYA', 'ACA', 'NLG', 'C3C', 'C4C', 'C5C', '152', 'CHT', 'CIT',
@@ -504,7 +508,7 @@ def get_type(resname):
     Returns:
         str or None: ``'P'`` protein (``aas``), ``'R'`` RNA (``rnas``),
         ``'D'`` DNA (``dnas``), ``'I'`` ion (``ions``: MG+, SMG, CA+),
-        ``'S'`` polymer (``polymer``: PHO, PEG, QDM, BZM), ``'M'`` metabolite
+        ``'S'`` polymer (``polymer``: PHO, PEG, QDM, BZM, PAR), ``'M'`` metabolite
         (``metabolites``, including AGs such as KAN and any ``--custom``
         codes), or None if unrecognised. Lists are checked in that order.
     """

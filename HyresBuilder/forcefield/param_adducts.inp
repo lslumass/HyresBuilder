@@ -57,6 +57,23 @@ P1H   XAN      0.00    1.000
 P1H   XAF      0.00    1.000
 XQN   XAR      0.00    1.000
 XQN   XAF      0.00    1.000
+!## cyanine labels PY3/DY5/RY3/RY5/DY3: flexible arm. GUESSED, not fitted: b0 = mean and K = RT/(2 sd^2) (limited to 2-15)
+!   over an RDKit conformer ensemble with the AMBER-DYES chromophore fixed (PAR_model/dye_templates/guess_params.py)
+LC3   RA3      4.22    3.027  ! PY3 NC-A09 3.03+-0.27
+LC3   M3L      5.55    3.495  ! PY3 A10-A11 3.52+-0.22; RY3 A02-A03 3.47+-0.24
+A4L   M3L      2.96    3.919  ! PY3 A11-A12 3.96+-0.30; RY3 A03-A04 3.95+-0.28; RY5 A04-A05 3.84+-0.36
+A4L   P1H      4.71    3.048  ! PY3 A12-A13 2.89+-0.27; RY3 A04-A05 2.89+-0.26; RY5 A05-A06 3.37+-0.22
+DP    LC3     15.00    3.713  ! DY5 A01-+P 3.71+-0.11
+LC3   P1H     15.00    2.525  ! DY5 A01-A02 2.52+-0.13
+LC3   RP      15.00    3.691  ! RY3 A01-+P 3.69+-0.13
+P1T   PEG      3.46    3.777  ! RY5 A02-A03 3.78+-0.29
+M3L   PEG      3.52    4.008  ! RY5 A03-A04 4.01+-0.29
+DP    P1T      4.18    4.180  ! DY3 A15-A16 4.18+-0.27 (phosphate with all four O; spacer (CH2)3-OH)
+PC3   PP2     15.10    3.000  ! PY3 -C3-P: guess, as PC3-PR1 of PAR (15.1, 2.72) with the longer O-P bond
+!   also used, from other files: LC3-LC3 (param_polymer), P1T-RP (param_metabolome, RY5 P-A02)
+!## cyanine rigid chromophore: placeholders are the C3B ones above (P1H-A2V, P1H-XAC, P1H-C3E, A2V-XAC, XAC-XAC,
+!   MSO-XAC); C3E-C3E and P1T-P1H come from param_metabolome and act only if the chromophore is NOT made rigid
+
 
 THETAS
 !
@@ -91,6 +108,31 @@ M3L   A5L   P1H      1.35    160.4  ! C66 A04-A05-A06
 A5L   P1H   A4H      3.90    129.8  ! C66 A05-A06-A07
 A4H   P1H   A3R     23.59    105.1  ! C66 A07-A08-A09
 P1H   A3R   MSO      5.75    148.9  ! C66 A08-A09-A10
+!## cyanine labels PY3/DY5/RY3/RY5/DY3: flexible arm. GUESSED as the bonds; K = RT/(2 sd^2) sin^2(theta0), limited to 1-5
+LC3   RA3   RA2      4.52    138.5  ! PY3 NB-NC-A09 138.48+-9.75
+LC3   RA3   RA4      2.09    144.3  ! PY3 ND-NC-A09 144.25+-12.65
+LC3   LC3   RA3      1.00    147.9  ! PY3 NC-A09-A10 147.87+-17.65
+LC3   LC3   M3L      1.00    147.6  ! PY3 A09-A10-A11 149.58+-17.43; RY3 A01-A02-A03 145.59+-18.75
+A4L   M3L   LC3      1.26    156.1  ! PY3 A10-A11-A12 154.67+-10.85; RY3 A02-A03-A04 157.62+-11.68
+M3L   A4L   P1H      2.06    128.6  ! PY3 A11-A12-A13 119.29+-14.98; RY3 A03-A04-A05 119.97+-19.02; RY5 A04-A05-A06 146.60+-16.81
+A4L   P1H   XAC      5.00    106.7  ! PY3 A12-A13-A15 102.82+-8.53; RY3 A04-A05-A07 106.49+-9.07; RY5 A05-A06-A08 110.71+-9.28
+A2V   P1H   A4L      5.00    146.6  ! PY3 A12-A13-A14 140.33+-5.94; RY3 A04-A05-A06 141.35+-6.50; RY5 A05-A06-A07 158.24+-8.93
+DP    LC3   P1H      2.37    110.2  ! DY5 A02-A01-+P 110.21+-19.06
+RP    LC3   P1H      2.37    110.2  ! RN5 A02-A01-+P, RN3 P-A02-A03: as DP-LC3-P1H
+LC3   P1H   XAC      5.00    113.0  ! DY5 A01-A02-A04 112.96+-5.90
+A2V   P1H   LC3      5.00    148.2  ! DY5 A01-A02-A03 148.20+-4.52
+LC3   LC3   RP       1.00    150.4  ! RY3 A02-A01-+P 150.40+-22.56
+PEG   P1T   RP       1.00    140.6  ! RY5 P-A02-A03 140.59+-21.17
+M3L   PEG   P1T      1.00    150.6  ! RY5 A02-A03-A04 150.65+-18.33
+A4L   M3L   PEG      1.00    156.7  ! RY5 A03-A04-A05 156.68+-12.57
+LC3   DP    P1T      1.36    128.1  ! DY3 A14-A15-A16 128.07+-21.13
+!## cyanine junctions to the chain: guesses by analogy
+PC2   PC3   PP2     11.87     83.4  ! PY3 -C2--C3-P, as PC2-PC3-PR1 of PAR
+PC3   PP2   PC1      4.00    105.0  ! PY3 -C3-P-C1, as RS1-RP-RS1 of RNA
+LC3   RP    RS1      3.85    104.5  ! RY3 A01-+P-+C1, as A2V-RP-RS1 of R59
+LC3   DP    DS1      3.85    104.5  ! DY5 A01-+P-+C1, as A2V-RP-RS1 of R59
+RS1   RP    P1T      4.00    105.0  ! RY5 -C1-P-A02, as RS1-RP-RS1 of RNA
+
 
 PHI
 !
@@ -127,6 +169,9 @@ M07   M07   C3E   M3L     1.011  2      0.6  ! C3B/C66 A01-A02-A03-A04
 P1H   A4H   P1H   A5L     0.945  1     -1.5  ! C66 A08-A07-A06-A05
 P1H   A4H   P1H   A3R     3.567  1     -0.7  ! C66 A06-A07-A08-A09
 A4H   P1H   A3R   MSO     0.937  2      1.4  ! C66 A07-A08-A09-A10
+!## cyanine junction: guess by analogy
+PC1   PC2   PC3   PP2    56.90   1   -16.4  ! PY3 -C1--C2--C3-P, as PC1-PC2-PC3-PR1 of PAR
+
 
 IMPHI
 !
@@ -155,6 +200,7 @@ XAF      0.00     -0.0900      2.3444   0.00     -0.0900       2.3444 ! CF660R a
 XQN      0.00     -0.0150      2.7541   0.00     -0.0150       2.7541 ! CF660R N(+)-ethyl (QdK eps, A2V size, no cation-pi)
 M3L      0.00     -0.0720      2.2759   0.00     -0.0720       2.2759 ! C2R linker amide
 A5L      0.00     -0.1501      2.7541   0.00     -0.1501       2.7541 ! CF660R butyl
+A4L      0.00     -0.1501      2.7541   0.00     -0.1501       2.7541 ! cyanine arm (CH2)4 (as A5L)
 A3S      0.00     -0.1001      2.7541   0.00     -0.1001       2.7541 ! legacy, unused
 
 NBFIX

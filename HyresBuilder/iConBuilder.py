@@ -1,5 +1,5 @@
 """
-De novo coarse-grained iConRNA/iConDNA, polyphosphate and PEG chain builder.
+De novo coarse-grained iConRNA/iConDNA, polyphosphate, PEG and poly(ADP-ribose) chain builder.
 
 This module writes coarse-grained PDB files directly from a sequence or a
 chain length, without requiring an all-atom input structure:
@@ -7,6 +7,7 @@ chain length, without requiring an all-atom input structure:
 * :func:`build_rna` / :func:`build_dna` -- iConRNA / iConDNA nucleic acids.
 * :func:`build_polyP` -- polyphosphate, one ``PHO`` bead (atom ``P``) per unit.
 * :func:`build_peg` -- PEG/PEO, one ``EO`` bead (residue ``PEG``) per unit.
+* :func:`build_par` -- poly(ADP-ribose), twelve beads (residue ``PAR``) per unit.
 
 All chains start at (9000, 9000, 9000) Å and are written in chain ``X``.
 
@@ -602,6 +603,71 @@ def build_peg(name, n, seed=None):
         print("END", file=f)
 
 
+# One ADP-ribose unit of poly(ADP-ribose): bead name and position (A) relative to its R1 bead,
+# and the rigid transform  x_next = ROT . x + TRANS  that places the next unit of the chain.
+# Taken from two consecutive units of an extended all-atom PAR15 structure (Wang et al., Nat.
+# Commun. 15, 7901, 2024) mapped onto the beads; repeating it gives a regular, clash-free helix
+# that rises 14.2 A per unit.
+_PAR_UNIT = [('R1', 0.000, 0.000, 0.000), ('R2', -2.323, -0.585, 0.019), ('R3', -0.814, -0.677, 1.786),
+             ('P1', -5.923, 0.732, 0.660), ('P2', -7.701, 1.120, 2.109),
+             ('C1', -9.712, -0.894, 4.653), ('C2', -10.940, 0.459, 6.040), ('C3', -11.865, -0.353, 4.142),
+             ('NA', -11.276, 2.281, 6.516), ('NB', -10.401, 3.300, 5.492), ('NC', -12.222, 5.870, 7.485),
+             ('ND', -13.145, 2.785, 8.595)]
+_PAR_ROT = [[0.446374, -0.741620, -0.500749], [0.002546, -0.558537, 0.829476], [-0.894843, -0.371531, -0.247428]]
+_PAR_TRANS = [-14.8228, -0.1416, 4.0971]
+
+
+def build_par(name, n):
+    """
+    Build a poly(ADP-ribose) (PAR) coarse-grained structure of n ADP-ribose units.
+
+    Each unit is one residue ``PAR`` (``RESI PAR`` in ``top_RNA_mix.inp``) with
+    twelve beads: R1, R2, R3 (distal ribose), P1, P2 (diphosphate), C1, C2, C3
+    (adenosine ribose) and NA, NB, NC, ND (adenine). Units are joined
+    C3(i)-R1(i+1), the ribose(1'')->ribose(2') glycosidic bond; residue 1 is
+    the 1'' end (the end attached to a protein) and residue n the 2' end. The
+    chain is linear (no branches).
+
+    The chain is a regular helix made by repeating one unit with a fixed rigid
+    transform (rise 14.2 A per unit), so it is extended and free of overlaps.
+    It starts at (9000, 9000, 9000) A, chain ``X``, segment ID ``PAR``. Relax
+    and minimise it before production, as for the other builders.
+
+    Args:
+        name (str): Stem of the output file. The PDB is written to ``<name>.pdb``.
+            Must not be empty.
+        n (int): Number of ADP-ribose units. Must be >= 1.
+
+    Returns:
+        None. Writes a PDB file to ``<name>.pdb`` in the current working directory.
+
+    Raises:
+        ValueError: If *name* is empty or *n* < 1.
+
+    Example:
+        >>> from HyresBuilder import iConBuilder
+        >>> iConBuilder.build_par("par15", 15)
+        # output: par15.pdb
+    """
+    _validate_name(name)
+    if n < 1:
+        raise ValueError(f"n must be >= 1, got {n}.")
+    unit = [[x, y, z] for _, x, y, z in _PAR_UNIT]
+    out = f"{name}.pdb"
+    with open(out, "w") as f:
+        print("REMARK  iConRNA", file=f)
+        print("REMARK  CREATE BY HyResBuilder", file=f)
+        print(f"REMARK  SEQUENCE: PAR x{n}", file=f)
+        serial = 0
+        for resid in range(1, n + 1):
+            for (bead, _, _, _), (x, y, z) in zip(_PAR_UNIT, unit):
+                serial += 1
+                printcg([["ATOM", serial, bead, "PAR", "X", resid,
+                          9000.0 + x, 9000.0 + y, 9000.0 + z, 1.00, 0.00, "PAR"]], f)
+            unit = [[sum(_PAR_ROT[i][j] * p[j] for j in range(3)) + _PAR_TRANS[i] for i in range(3)] for p in unit]
+        print("END", file=f)
+
+
 def main():
     """Command-line interface (``iconbuilder`` entry point).
 
@@ -616,6 +682,7 @@ def main():
        *count* nucleotides by repeating the motif and truncating.
     2. ``<letters><count>``: ``P``/``p`` gives :func:`build_polyP` with *count*
        beads, ``EO`` (any case) gives :func:`build_peg` with *count* beads,
+       ``PAR`` (any case) gives :func:`build_par` with *count* ADP-ribose units,
        anything else is an RNA motif repeated and truncated to *count*
        nucleotides (e.g. ``A100``, ``CAG50``).
     3. Letters only: RNA sequence (upper-cased).
@@ -635,7 +702,8 @@ def main():
         'RNA: A/U/C/G (e.g. AUCGAUCG or A100); '
         'DNA: lowercase d prefix (e.g. dATCG or dA100); '
         'polyP: P followed by count (e.g. P10); '
-        'PEG: EO followed by count (e.g. EO20)'
+        'PEG: EO followed by count (e.g. EO20); '
+        'poly(ADP-ribose): PAR followed by count (e.g. PAR15)'
     ))
 
     args = parser.parse_args()
@@ -671,6 +739,9 @@ def main():
         elif motif.upper() == 'EO':
             build_peg(args.name, count)
             print(f"PEG structure saved to {args.name}.pdb")
+        elif motif.upper() == 'PAR':
+            build_par(args.name, count)
+            print(f"PAR structure saved to {args.name}.pdb")
         else:
             rna_seq = (motif.upper() * ((count // len(motif)) + 1))[:count]
             build_rna(args.name, rna_seq)
@@ -688,7 +759,8 @@ def main():
         "  RNA:   pure letter sequence, e.g. AUCGAUCG or A100\n"
         "  DNA:   lowercase d prefix, e.g. dATCGATCG or dA100\n"
         "  polyP: P followed by count, e.g. P10\n"
-        "  PEG:   EO followed by count, e.g. EO20"
+        "  PEG:   EO followed by count, e.g. EO20\n"
+        "  PAR:   PAR followed by count, e.g. PAR15"
     )
 
 
