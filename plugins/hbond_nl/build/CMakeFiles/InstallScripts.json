@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/lsl/packages/HyresBuilder/plugins/hbond_nl/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
