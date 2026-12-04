@@ -14,6 +14,9 @@ MASS   610 M3L   50.00    ! C2R linker amide
 MASS   612 A5L   56.108   ! CF660R butyl
 MASS   614 A3S   43.089   ! legacy, unused
 MASS   616 A4L   56.108   ! cyanine arm (CH2)4 next to the ring N (as A5L)
+MASS   620 XAV   42.081   ! cyanine C(CH3)2: A2V size, weaker well (0.15)
+MASS   622 A3L   42.081   ! cyanine propyl arm (CH2)3: nonbonded as A5L, the alkyl arm on the ring N of C66
+MASS   618 XCJ   26.038   ! cyanine fused ring carbons (5/6-ring junction): XAC plus stacking with bases (NBFIX)
 
 
 DECL -C
@@ -357,23 +360,23 @@ ATOM NB   RA2     0.00   ! 6
 ATOM NC   RA3     0.00   ! 7   carries N6 and the aminohexyl arm
 ATOM ND   RA4     0.00   ! 8
 GROU
-ATOM A09  LC3     0.00   ! (CH2)3
-ATOM A10  LC3     0.00   ! (CH2)3
+ATOM A09  A3L     0.00   ! (CH2)3
+ATOM A10  A3L     0.00   ! (CH2)3
 ATOM A11  M3L     0.00   ! NH-C(=O)-CH2
 ATOM A12  A4L     0.00   ! (CH2)4
 GROU
 ATOM A13  P1H     0.50   ! ring N + C2
-ATOM A14  A2V     0.00   ! C(CH3)2
-ATOM A15  XAC     0.00   ! fused ring carbons C3a, C7a
+ATOM A14  XAV     0.00   ! C(CH3)2
+ATOM A15  XCJ     0.00   ! fused ring carbons C3a, C7a
 ATOM A16  XAC     0.00   ! C4, C5
 ATOM A17  XAC     0.00   ! C6, C7
 ATOM A18  MSO    -1.00
-ATOM A19  C3E     0.00   ! CH=CH-CH bridge
+ATOM A19  XAC     0.00   ! CH=CH-CH bridge
 GROU
 ATOM A20  P1H     0.50
-ATOM A21  C3E     0.00   ! N-ethyl
-ATOM A22  A2V     0.00
-ATOM A23  XAC     0.00
+ATOM A21  XAC     0.00   ! N-ethyl
+ATOM A22  XAV     0.00
+ATOM A23  XCJ     0.00
 ATOM A24  XAC     0.00
 ATOM A25  XAC     0.00
 ATOM A26  MSO    -1.00
@@ -399,20 +402,20 @@ IMPR P    C1   C2   C3        NA   C2   C1   C3        NA   C2   NB   ND
 !## Cy5 without sulfonate on the 5' end of DNA (IDT 5' Cy5)
 RESI DY5     1.00000
 GROU
-ATOM A01  LC3     0.00   ! (CH2)3, bonded to P of the first nucleotide
+ATOM A01  A3L     0.00   ! (CH2)3, bonded to P of the first nucleotide
 GROU
 ATOM A02  P1H     0.50   ! ring N + C2
-ATOM A03  A2V     0.00   ! C(CH3)2
-ATOM A04  XAC     0.00   ! fused ring carbons
+ATOM A03  XAV     0.00   ! C(CH3)2
+ATOM A04  XCJ     0.00   ! fused ring carbons
 ATOM A05  XAC     0.00
 ATOM A06  XAC     0.00
-ATOM A07  C3E     0.00   ! CH=CH
-ATOM A08  C3E     0.00   ! CH=CH-CH
+ATOM A07  XAC     0.00   ! CH=CH
+ATOM A08  XAC     0.00   ! CH=CH-CH
 GROU
 ATOM A09  P1H     0.50
 ATOM A10  P1T     0.00   ! N-(CH2)3-OH
-ATOM A11  A2V     0.00
-ATOM A12  XAC     0.00
+ATOM A11  XAV     0.00
+ATOM A12  XCJ     0.00
 ATOM A13  XAC     0.00
 ATOM A14  XAC     0.00
 BOND A01  +P        A01  A02
@@ -426,23 +429,23 @@ ANGL A01  +P   +C1       A02  A01  +P        A01  A02  A04       A01  A02  A03
 !## Cy3 on a 5' amino-C6 arm on the 5' end of RNA
 RESI RY3    -1.00000
 GROU
-ATOM A01  LC3     0.00   ! (CH2)3, bonded to P of the first nucleotide
-ATOM A02  LC3     0.00   ! (CH2)3
+ATOM A01  A3L     0.00   ! (CH2)3, bonded to P of the first nucleotide
+ATOM A02  A3L     0.00   ! (CH2)3
 ATOM A03  M3L     0.00   ! NH-C(=O)-CH2
 ATOM A04  A4L     0.00   ! (CH2)4
 GROU
 ATOM A05  P1H     0.50   ! ring N + C2
-ATOM A06  A2V     0.00   ! C(CH3)2
-ATOM A07  XAC     0.00   ! fused ring carbons
+ATOM A06  XAV     0.00   ! C(CH3)2
+ATOM A07  XCJ     0.00   ! fused ring carbons
 ATOM A08  XAC     0.00
 ATOM A09  XAC     0.00
 ATOM A10  MSO    -1.00
-ATOM A11  C3E     0.00   ! CH=CH-CH bridge
+ATOM A11  XAC     0.00   ! CH=CH-CH bridge
 GROU
 ATOM A12  P1H     0.50
-ATOM A13  C3E     0.00   ! N-ethyl
-ATOM A14  A2V     0.00
-ATOM A15  XAC     0.00
+ATOM A13  XAC     0.00   ! N-ethyl
+ATOM A14  XAV     0.00
+ATOM A15  XCJ     0.00
 ATOM A16  XAC     0.00
 ATOM A17  XAC     0.00
 ATOM A18  MSO    -1.00
@@ -465,18 +468,18 @@ ATOM A04  M3L     0.00   ! NH-C(=O)-CH2
 ATOM A05  A4L     0.00   ! (CH2)4
 GROU
 ATOM A06  P1H     0.50   ! ring N + C2
-ATOM A07  A2V     0.00   ! C(CH3)2
-ATOM A08  XAC     0.00   ! fused ring carbons
+ATOM A07  XAV     0.00   ! C(CH3)2
+ATOM A08  XCJ     0.00   ! fused ring carbons
 ATOM A09  XAC     0.00
 ATOM A10  XAC     0.00
 ATOM A11  MSO    -1.00
-ATOM A12  C3E     0.00   ! CH=CH
-ATOM A13  C3E     0.00   ! CH=CH-CH
+ATOM A12  XAC     0.00   ! CH=CH
+ATOM A13  XAC     0.00   ! CH=CH-CH
 GROU
 ATOM A14  P1H     0.50
-ATOM A15  C3E     0.00   ! N-ethyl
-ATOM A16  A2V     0.00
-ATOM A17  XAC     0.00
+ATOM A15  XAC     0.00   ! N-ethyl
+ATOM A16  XAV     0.00
+ATOM A17  XCJ     0.00
 ATOM A18  XAC     0.00
 ATOM A19  XAC     0.00
 ATOM A20  MSO    -1.00
@@ -496,22 +499,22 @@ ANGL A04  A05  A06       A05  A06  A08       A05  A06  A07
 RESI DY3    -1.00000
 GROU
 ATOM P    DP     -1.00   ! 1   phosphate on the 3' O (on P), bonded to C1 of the last nucleotide
-ATOM A02  LC3     0.00   ! (CH2)3
+ATOM A02  A3L     0.00   ! (CH2)3
 GROU
 ATOM A03  P1H     0.50   ! ring N + C2
-ATOM A04  A2V     0.00   ! C(CH3)2
-ATOM A05  XAC     0.00   ! fused ring carbons
+ATOM A04  XAV     0.00   ! C(CH3)2
+ATOM A05  XCJ     0.00   ! fused ring carbons
 ATOM A06  XAC     0.00
 ATOM A07  XAC     0.00
-ATOM A08  C3E     0.00   ! CH=CH-CH bridge
+ATOM A08  XAC     0.00   ! CH=CH-CH bridge
 GROU
 ATOM A09  P1H     0.50
-ATOM A10  A2V     0.00
-ATOM A11  XAC     0.00
+ATOM A10  XAV     0.00
+ATOM A11  XCJ     0.00
 ATOM A12  XAC     0.00
 ATOM A13  XAC     0.00
 GROU
-ATOM A14  LC3     0.00   ! (CH2)3 on the far ring N
+ATOM A14  A3L     0.00   ! (CH2)3 on the far ring N
 ATOM A15  DP     -1.00   ! second phosphate with all four O (on P)
 ATOM A16  P1T     0.00   ! C3 spacer, (CH2)3-OH
 ! the bond C1-P, the angle P-C1-P and the improper at C1 come from the last nucleotide (its +P terms)
@@ -529,20 +532,20 @@ ANGL A14  A09  A11       A14  A09  A10       A09  A14  A15       A14  A15  A16
 !## Cy5 without sulfonate on the 5' end of RNA (IDT 5' Cy5): as DY5, bonded to the P bead of the first RNA nucleotide
 RESI RN5     1.00000
 GROU
-ATOM A01  LC3     0.00   ! (CH2)3, bonded to P of the first nucleotide
+ATOM A01  A3L     0.00   ! (CH2)3, bonded to P of the first nucleotide
 GROU
 ATOM A02  P1H     0.50   ! ring N + C2
-ATOM A03  A2V     0.00   ! C(CH3)2
-ATOM A04  XAC     0.00   ! fused ring carbons
+ATOM A03  XAV     0.00   ! C(CH3)2
+ATOM A04  XCJ     0.00   ! fused ring carbons
 ATOM A05  XAC     0.00
 ATOM A06  XAC     0.00
-ATOM A07  C3E     0.00   ! CH=CH
-ATOM A08  C3E     0.00   ! CH=CH-CH
+ATOM A07  XAC     0.00   ! CH=CH
+ATOM A08  XAC     0.00   ! CH=CH-CH
 GROU
 ATOM A09  P1H     0.50
 ATOM A10  P1T     0.00   ! N-(CH2)3-OH
-ATOM A11  A2V     0.00
-ATOM A12  XAC     0.00
+ATOM A11  XAV     0.00
+ATOM A12  XCJ     0.00
 ATOM A13  XAC     0.00
 ATOM A14  XAC     0.00
 BOND A01  +P        A01  A02
@@ -557,22 +560,22 @@ ANGL A01  +P   +C1       A02  A01  +P        A01  A02  A04       A01  A02  A03
 RESI RN3    -1.00000
 GROU
 ATOM P    RP     -1.00   ! 1   phosphate on the 3' O (on P), bonded to C1 of the last nucleotide
-ATOM A02  LC3     0.00   ! (CH2)3
+ATOM A02  A3L     0.00   ! (CH2)3
 GROU
 ATOM A03  P1H     0.50   ! ring N + C2
-ATOM A04  A2V     0.00   ! C(CH3)2
-ATOM A05  XAC     0.00   ! fused ring carbons
+ATOM A04  XAV     0.00   ! C(CH3)2
+ATOM A05  XCJ     0.00   ! fused ring carbons
 ATOM A06  XAC     0.00
 ATOM A07  XAC     0.00
-ATOM A08  C3E     0.00   ! CH=CH-CH bridge
+ATOM A08  XAC     0.00   ! CH=CH-CH bridge
 GROU
 ATOM A09  P1H     0.50
-ATOM A10  A2V     0.00
-ATOM A11  XAC     0.00
+ATOM A10  XAV     0.00
+ATOM A11  XCJ     0.00
 ATOM A12  XAC     0.00
 ATOM A13  XAC     0.00
 GROU
-ATOM A14  LC3     0.00   ! (CH2)3 on the far ring N
+ATOM A14  A3L     0.00   ! (CH2)3 on the far ring N
 ATOM A15  DP     -1.00   ! second phosphate with all four O (on P); kept as DP: RP-P1T is a metabolite bond
 ATOM A16  P1T     0.00   ! C3 spacer, (CH2)3-OH
 ! the bond C1-P, the angle P-C1-P and the improper at C1 come from the last nucleotide (its +P terms)

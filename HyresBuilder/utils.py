@@ -478,7 +478,8 @@ def optional_ff(psf_file, custom=None, verbose=True):
 
     - a residue of ``top_metabolome`` / ``top_polymer`` / ``top_adducts``
       loads that force field;
-    - Adduct also loads Metabolite (its residues use Metabolite types);
+    - Adduct also loads Metabolite and Polymer (its residues use Metabolite
+      types, and the cyanine labels the Polymer types LC3 and PEG);
     - with custom ``.itp`` molecules, or a residue found in none of the
       topology files, all three are loaded.
 
@@ -518,8 +519,8 @@ def optional_ff(psf_file, custom=None, verbose=True):
     for model in ('Protein', 'RNA', 'DNA', 'AGs'):
         core |= resnames(load_ff(model)[0])
     need = [m for m in optional if in_psf & resnames(load_ff(m)[0])]
-    if 'Adduct' in need and 'Metabolite' not in need:
-        need.append('Metabolite')
+    if 'Adduct' in need:
+        need += [m for m in ('Metabolite', 'Polymer') if m not in need]
     unknown = in_psf - core - set().union(*(resnames(load_ff(m)[0]) for m in optional))
     if custom or unknown:
         need = optional

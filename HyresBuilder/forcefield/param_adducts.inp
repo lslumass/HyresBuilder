@@ -54,6 +54,19 @@ P1H   XAC      0.00    1.000
 P1H   A2V      0.00    1.000
 P1H   C3E      0.00    1.000
 P1H   XAN      0.00    1.000
+!## cyanine retyped beads (XAV = C(CH3)2, A3L = propyl arm; the methine bridge is XAC): copies of the A2V / LC3 terms
+P1H   XAV       0.00    1.000  ! as A2V-P1H
+XAV   XCJ       0.00    1.000  ! as A2V-XCJ
+A3L   P1H      15.00    2.525  ! as LC3-P1H
+A3L   RA3       4.22    3.027  ! as LC3-RA3
+A3L   RP       15.00    3.691  ! as LC3-RP
+A3L   DP       15.00    3.713  ! as DP-LC3
+A3L   A3L       1.49     3.60  ! as LC3-LC3
+A3L   M3L       5.55    3.495  ! as LC3-M3L
+!## cyanine fused ring bead XCJ (first XAC of each benzene ring): placeholders, as XAC
+P1H   XCJ      0.00    1.000
+A2V   XCJ      0.00    1.000
+XAC   XCJ      0.00    1.000
 P1H   XAF      0.00    1.000
 XQN   XAR      0.00    1.000
 XQN   XAF      0.00    1.000
@@ -109,6 +122,21 @@ A5L   P1H   A4H      3.90    129.8  ! C66 A05-A06-A07
 A4H   P1H   A3R     23.59    105.1  ! C66 A07-A08-A09
 P1H   A3R   MSO      5.75    148.9  ! C66 A08-A09-A10
 !## cyanine labels PY3/DY5/RY3/RY5/DY3: flexible arm. GUESSED as the bonds; K = RT/(2 sd^2) sin^2(theta0), limited to 1-5
+!## cyanine retyped beads: copies of the A2V / LC3 angles
+A3L   M3L   A4L       1.26    156.1  ! as A4L-M3L-LC3
+A3L   P1H   XAV       5.00    148.2  ! as A2V-P1H-LC3
+DP    A3L   P1H       2.37    110.2  ! as DP-LC3-P1H
+A3L   DP    DS1       0.20     90.0  ! as DS1-DP-LC3
+A3L   A3L   M3L       1.00    147.6  ! as LC3-LC3-M3L
+A3L   P1H   XCJ       5.00    113.0  ! as LC3-P1H-XCJ
+A3L   DP    P1T       1.36    128.1  ! as LC3-DP-P1T
+A3L   RP    RS1       0.20     90.0  ! as LC3-RP-RS1
+A3L   RA3   RA4       2.09    144.3  ! as LC3-RA3-RA4
+A3L   A3L   RP        1.00    150.4  ! as LC3-LC3-RP
+A4L   P1H   XAV       5.00    146.6  ! as A2V-P1H-A4L
+A3L   A3L   RA3       1.00    147.9  ! as LC3-LC3-RA3
+A3L   RA3   RA2       4.52    138.5  ! as LC3-RA3-RA2
+P1H   A3L   RP        2.37    110.2  ! as P1H-LC3-RP
 LC3   RA3   RA2      4.52    138.5  ! PY3 NB-NC-A09 138.48+-9.75
 LC3   RA3   RA4      2.09    144.3  ! PY3 ND-NC-A09 144.25+-12.65
 LC3   LC3   RA3      1.00    147.9  ! PY3 NC-A09-A10 147.87+-17.65
@@ -116,10 +144,12 @@ LC3   LC3   M3L      1.00    147.6  ! PY3 A09-A10-A11 149.58+-17.43; RY3 A01-A02
 A4L   M3L   LC3      1.26    156.1  ! PY3 A10-A11-A12 154.67+-10.85; RY3 A02-A03-A04 157.62+-11.68
 M3L   A4L   P1H      2.06    128.6  ! PY3 A11-A12-A13 119.29+-14.98; RY3 A03-A04-A05 119.97+-19.02; RY5 A04-A05-A06 146.60+-16.81
 A4L   P1H   XAC      5.00    106.7  ! PY3 A12-A13-A15 102.82+-8.53; RY3 A04-A05-A07 106.49+-9.07; RY5 A05-A06-A08 110.71+-9.28
+A4L   P1H   XCJ      5.00    106.7  ! same angle, fused bead typed XCJ
 A2V   P1H   A4L      5.00    146.6  ! PY3 A12-A13-A14 140.33+-5.94; RY3 A04-A05-A06 141.35+-6.50; RY5 A05-A06-A07 158.24+-8.93
 DP    LC3   P1H      2.37    110.2  ! DY5 A02-A01-+P 110.21+-19.06
 RP    LC3   P1H      2.37    110.2  ! RN5 A02-A01-+P, RN3 P-A02-A03: as DP-LC3-P1H
 LC3   P1H   XAC      5.00    113.0  ! DY5 A01-A02-A04 112.96+-5.90
+LC3   P1H   XCJ      5.00    113.0  ! same angle, fused bead typed XCJ
 A2V   P1H   LC3      5.00    148.2  ! DY5 A01-A02-A03 148.20+-4.52
 LC3   LC3   RP       1.00    150.4  ! RY3 A02-A01-+P 150.40+-22.56
 PEG   P1T   RP       1.00    140.6  ! RY5 P-A02-A03 140.59+-21.17
@@ -129,8 +159,8 @@ LC3   DP    P1T      1.36    128.1  ! DY3 A14-A15-A16 128.07+-21.13
 !## cyanine junctions to the chain: guesses by analogy
 PC2   PC3   PP2     11.87     83.4  ! PY3 -C2--C3-P, as PC2-PC3-PR1 of PAR
 PC3   PP2   PC1      4.00    105.0  ! PY3 -C3-P-C1, as RS1-RP-RS1 of RNA
-LC3   RP    RS1      3.85    104.5  ! RY3 A01-+P-+C1, as A2V-RP-RS1 of R59
-LC3   DP    DS1      3.85    104.5  ! DY5 A01-+P-+C1, as A2V-RP-RS1 of R59
+LC3   RP    RS1      0.20     90.0  ! RY3/RN5 A01-+P-+C1 and RN3 -C1-P-A02: nearly FREE, K only keeps the angle off 0/180 where the 1/sin^2 form diverges (was 3.85, by analogy with R59; it kept the dye off the helix end)
+LC3   DP    DS1      0.20     90.0  ! DY5 A01-+P-+C1 and DY3 -C1-P-A02: nearly FREE, K only keeps the angle off 0/180 where the 1/sin^2 form diverges (was 3.85, by analogy with R59; a dye capping the helix end needs ~57)
 RS1   RP    P1T      4.00    105.0  ! RY5 -C1-P-A02, as RS1-RP-RS1 of RNA
 
 
@@ -197,6 +227,9 @@ XAN      0.00     -0.1500      2.3444   0.00     -0.1500       2.3444 ! xanthene
 XAR      0.00     -0.1500      2.3444   0.00     -0.1500       2.3444 ! dye aromatic ring
 XAC      0.00     -0.0900      2.3444   0.00     -0.0900       2.3444 ! Cy3B aromatic ring
 XAF      0.00     -0.0900      2.3444   0.00     -0.0900       2.3444 ! CF660R aromatic ring
+XCJ      0.00     -0.0900      2.3444   0.00     -0.0900       2.3444 ! cyanine fused ring carbons (as XAC)
+XAV      0.00     -0.1500      2.7541   0.00     -0.1500       2.7541 ! cyanine C(CH3)2 (A2V size; A2V is 0.2191)
+A3L      0.00     -0.1501      2.7541   0.00     -0.1501       2.7541 ! cyanine propyl arm (as A5L, the alkyl arm on the ring N of C66)
 XQN      0.00     -0.0150      2.7541   0.00     -0.0150       2.7541 ! CF660R N(+)-ethyl (QdK eps, A2V size, no cation-pi)
 M3L      0.00     -0.0720      2.2759   0.00     -0.0720       2.2759 ! C2R linker amide
 A5L      0.00     -0.1501      2.7541   0.00     -0.1501       2.7541 ! CF660R butyl
@@ -216,6 +249,17 @@ XAN       RA1      -0.3300      4.5000
 XAN       RG1      -0.3700      4.5000
 XAN       RC1      -0.2500      4.5000
 XAN       RU1      -0.2000      4.5000
+!# cyanine (Cy3, Cy5) stacking with bases: the fused bead of each indole (two per dye) with the first base bead.
+!  Starting values = 0.7 x the xanthene set above (two stacking beads per dye instead of one); T as U, DNA as RNA.
+!  NOT calibrated.
+XCJ       RA1      -0.2310      4.5000
+XCJ       RG1      -0.2590      4.5000
+XCJ       RC1      -0.1750      4.5000
+XCJ       RU1      -0.1400      4.5000
+XCJ       DA1      -0.2310      4.5000
+XCJ       DG1      -0.2590      4.5000
+XCJ       DC1      -0.1750      4.5000
+XCJ       DT1      -0.1400      4.5000
 
 
 END
