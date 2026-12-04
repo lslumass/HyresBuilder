@@ -1,6 +1,7 @@
-"""Short stability test of the four dye residues on small chains (non-periodic, 298 K, 100 mM).
+"""Short stability test of the DNA/RNA cyanine dye residues on small chains (non-periodic, 298 K, 100 mM).
     python test_dyes.py [ns] [system ...]
-Builds PAR5-PY3, DY5-d(GCCTCG), RY3-U10 and U10-RY5, makes each chromophore a rigid body, minimises, steps the time
+Builds DY5-d(GCCTCG), RY3-U10, U10-RY5, DY5-dT40-DY3 and RN5-rU40-RN3 (PY3 needs a PAR chain, which is no
+longer in the package), makes each chromophore a rigid body, minimises, steps the time
 step up to 8 fs and runs. Reports temperature, the arm bond lengths against the parameters, and the largest change
 of the bead-bead distances inside each rigid chromophore.
 """
@@ -18,14 +19,9 @@ RIGID_FROM = {'PY3': ('A13', 'A26'), 'DY5': ('A02', 'A14'), 'RY3': ('A05', 'A18'
               'RN5': ('A02', 'A14'), 'RN3': ('A03', 'A13')}   # rigid chromophore, first and last bead
 ns = float(sys.argv[1]) if len(sys.argv) > 1 else 20.0
 only = sys.argv[2:]
-# nonbonded parameters of the PAR bead types are not in the package yet: take the calibration starting values
-spec = importlib.util.spec_from_file_location('par_cg', '/home/lsl/unity_work/scratch3/PAR/saxs_calib/par_cg.py')
-par_cg = importlib.util.module_from_spec(spec); spec.loader.exec_module(par_cg)
-par_cg.patch_parameters(1.0)
 
 work = os.path.join(HERE, 'test'); os.makedirs(work, exist_ok=True); os.chdir(work)
-SYSTEMS = {'par5_py3': (lambda n: iConBuilder.build_par(n, 5), ['PY3']),
-           'dy5_dna': (lambda n: iConBuilder.build_dna(n, 'GCCTCG'), ['DY5']),
+SYSTEMS = {'dy5_dna': (lambda n: iConBuilder.build_dna(n, 'GCCTCG'), ['DY5']),
            'ry3_u10': (lambda n: iConBuilder.build_rna(n, 'U'*10), ['RY3']),
            'u10_ry5': (lambda n: iConBuilder.build_rna(n, 'U'*10), ['RY5']),
            'dy5_dT40_dy3': (lambda n: iConBuilder.build_dna(n, 'T'*40), ['DY5', 'DY3']),

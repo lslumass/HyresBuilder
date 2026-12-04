@@ -17,6 +17,11 @@ MASS   616 A4L   56.108   ! cyanine arm (CH2)4 next to the ring N (as A5L)
 MASS   620 XAV   42.081   ! cyanine C(CH3)2: A2V size, weaker well (0.15)
 MASS   622 A3L   42.081   ! cyanine propyl arm (CH2)3: nonbonded as A5L, the alkyl arm on the ring N of C66
 MASS   618 XCJ   26.038   ! cyanine fused ring carbons (5/6-ring junction): XAC plus stacking with bases (NBFIX)
+! dAMP sugar of the PY3 label (taken over from the former PAR residue): phosphate and three ribose beads
+MASS   334 PP2   78.971   ! dAMP 5' phosphate; P + 3 O
+MASS   335 PC1   28.032   ! dAMP ribose, on C4'; half of CH-O-CH-CH2
+MASS   336 PC2   28.032   ! dAMP ribose, on C1'; half of CH-O-CH-CH2
+MASS   337 PC3   43.045   ! dAMP ribose, centre of O-C-C-O (2',3'); CH + CH-OH
 
 
 DECL -C
@@ -347,7 +352,8 @@ CMAP -C   N    CA   C         N    CA   C    +N
 ! The 5' labels (DY5, RY3) have no phosphate: they bond to the P bead of the first nucleotide.
 
 !## Cy3 on N6-(6-aminohexyl)-dAMP at the 2' end of PAR. The dAMP part is written as the adenosine
-!   half of residue PAR (P2 C1 C2 C3 + adenine), so it uses the same bead types and bonded terms.
+!   half of an ADP-ribose unit (P C1 C2 C3 + four-bead adenine); its types PP2, PC1-PC3 and their terms are
+!   defined in the adduct files. The PAR residue itself is no longer part of the package.
 RESI PY3    -2.00000
 GROU
 ATOM P    PP2    -1.00   ! 1   5' phosphate of dAMP (on P), bonded to C3 of the last PAR unit

@@ -61,12 +61,12 @@ NABuilder: build iConRNA/iConDNA from sequence
 positional arguments:
   name        output name stem, produces name.pdb
   seq         sequence in one-letter codes; RNA: A/U/C/G (e.g. AUCGAUCG or A100); DNA: lowercase d prefix (e.g. dATCG or
-              dA100); polyP: P followed by count (e.g. P10); PEG: EO followed by count (e.g. EO20); poly(ADP-ribose): PAR followed by count (e.g. PAR15)
+              dA100); polyP: P followed by count (e.g. P10); PEG: EO followed by count (e.g. EO20)
 
 options:
   -h, --help  show this help message and exit
 ```
-2. from script, use ```iConBuilder.build_rna``` (or ```build_dna```, ```build_polyP```, ```build_peg```, ```build_par```):   
+2. from script, use ```iConBuilder.build_rna``` (or ```build_dna```, ```build_polyP```, ```build_peg```):   
 ```
 from HyresBuilder import iConBuilder
 iConBuilder.build_rna("name", "sequence")

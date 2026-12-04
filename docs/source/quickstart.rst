@@ -98,7 +98,6 @@ From the command line:
    iconbuilder mydna dATCG         # DNA: lowercase d prefix
    iconbuilder polyp P10           # polyphosphate, 10 units
    iconbuilder peg EO20            # PEG, 20 repeat units
-   iconbuilder par PAR15           # poly(ADP-ribose), 15 units
 
 Each outputs ``<name>.pdb``.
 
@@ -111,7 +110,6 @@ From Python:
    iConBuilder.build_dna("mydna", "ATCG")
    iConBuilder.build_polyP("polyp", 10)
    iConBuilder.build_peg("peg", 20)
-   iConBuilder.build_par("par", 15)
 
 ----
 
