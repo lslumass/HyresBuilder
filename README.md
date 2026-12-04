@@ -1,14 +1,21 @@
-# HyresBuilder: for running HyRes simulation.   
-This package is built for the simulation of HyRes protein simulation.    
+# HyresBuilder: for running HyRes protein simulation.   
+**HyresBuilder** is a tool for preparing HyRes coarse-grained protein simulations, developped by ChenLab.    
+This `hyres` branch contains only the HyRes protein model; iConRNA/iConDNA and the other models are on the `main` branch.    
+For details, please follow the related papers and the [docs](https://hyresbuilder.readthedocs.io):    
+1. [Xiaorong Liu and Jianhan Chen, PCCP, 2017, 19, 32421.](https://pubs.rsc.org/en/content/articlelanding/2017/cp/c7cp06736d)
+2. [Yumeng Zhang, Xiaorong Liu, and Jianhan Chen, JCIM, 2022, 62, 4523.](https://pubs.acs.org/doi/10.1021/acs.jcim.2c00974>)
+3. [Yumeng Zhang, Shanlong Li, Xiping Gong, and Jianhan Chen, JACS, 2024, 146, 342.](https://pubs.acs.org/doi/10.1021/jacs.3c09195>)   
+
 **Main functions:**
-1. Construct HyRes peptide structure from sequence or convert atomistic structure into HyRes model; 
-3. Set up HyRes force field;   
+1. Construct HyRes peptide structure from sequence or convert atomistic structure into HyRes model;   
+2. Set up the HyRes protein force field;   
+
+# Run a demo [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/lslumass/HyresBuilder/blob/hyres/HyRes_Quickstart.ipynb)   
 
 ## Dependencies:
 1. [OpenMM](https://openmm.org/)
-2. [CHARMM-GUI](https://www.charmm-gui.org/) (registration required)
-3. [psfgen-python](https://psfgen.robinbetz.com/) (install through "conda install -c conda-forge psfgen")
-4. basis: numpy, numba, MDAnalysis
+2. [psfgen-python](https://psfgen.robinbetz.com/) (install through "conda install -c conda-forge psfgen", python <= 3.11)
+3. basis: numpy, numba, MDAnalysis
 
 ## Installation: 
 1. git clone -b hyres https://github.com/lslumass/HyresBuilder.git   
@@ -18,11 +25,11 @@ This package is built for the simulation of HyRes protein simulation.
 
 ## Prepare PDB file:   
 ### A. Construct HyRes peptides structure from sequence   
-1. from command line, use ```hyresbuilder```:   
+1. from command line, use ```pepbuilder```:   
 ```
-usage: hyresbuilder [-h] name sequence
+usage: pepbuilder [-h] name sequence
 
-Build a peptide chain from sequence: hyresbuilder name sequence, output: name.pdb.
+Build a peptide chain from sequence: pepbuilder name sequence, output: name.pdb.
 
 positional arguments:
   name        pdb file name, output will be name.pdb. default: hyres.pdb
@@ -31,10 +38,10 @@ positional arguments:
 options:
   -h, --help  show this help message and exit
 ```
-2. from script, use module of ```HyresBuilder.build_peptide```:
+2. from script, use module of ```PeptideBuilder.build_peptide```:
 ```
-from HyresBuilder import HyresBuilder
-HyresBuilder.build_peptide("name", "the sequence")
+from HyresBuilder import PeptideBuilder
+PeptideBuilder.build_peptide("name", "the sequence")
 ```
 then name.pdb will be created.   
 
@@ -70,13 +77,13 @@ Convert2CG.at2cg(AA_pdb, CG_pdb, terminal="neutral")
 **Note:** It's better to have different chain ID for adjacent chain ID in pdb file.   
 ```changechains``` in packmol is usefull shen preparing phase separation simulation, follow [packmol.inp](./examples/packmol.inp) for an example.   
 
-1. If converted using "Convert2CG" (Part C), psf file will be automatically created.   
+1. If converted using "Convert2CG" (Part B), psf file will be automatically created.   
 2. Create psf from CG PDB:   
 **from command line, use ```genpsf```:**     
 ```
 usage: genpsf [-h] [-t {neutral,charged,NT,CT,positive}] pdb psf
 
-generate PSF for Hyres/iCon systems
+generate PSF for HyRes protein systems
 
 positional arguments:
   pdb                   CG PDB file(s)
@@ -96,7 +103,7 @@ GenPsf.genpsf("input_pdb", "output_psf", terminal="neutral")
 ## Run simulation:
 [run_latest.py](./scripts/run_latest.py) is used for running simulation. 
 ```
-usage: run_latest.py [-h] [-c PDB] [-p PSF] [-o OUT] [-t TEMP] [-b BOX [BOX ...]] [-s SALT] [-e ENS] [-m MG]
+usage: run_latest.py [-h] [-c PDB] [-p PSF] [-o OUT] [-t TEMP] [-b BOX [BOX ...]] [-s SALT] [-e ENS]
 
 options:
   -h, --help            show this help message and exit
@@ -108,7 +115,6 @@ options:
                         box dimensions in nanometer, e.g., '50 50 50'
   -s SALT, --salt SALT  salt concentration in mM, default is 150.0 mM
   -e ENS, --ens ENS     simulation ensemble, NPT, NVT, or non, non is for non-periodic system
-  -m MG, --Mg MG        Mg2+ concentration in mM
 ```
 
 **Simple examples:**
@@ -116,3 +122,23 @@ options:
 ```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e non -s 150```
 2. slab simulation of condensate at 15x15x50 nm rectangle box:   
 ```python run_latest.py -c conf.pdb -p conf.psf -o test -t 298 -e NVT -b 15 15 50 -s 150```
+
+## Banchmark:    
+**platform:** OpenMM 8.2, GTX 2080Ti   
+1. [monomer](./examples/benchmark_system/monomer/) system (800 beads): 13 us/day    
+2. [GY23](./examples/benchmark_system/LLPS2) LLPS system (29K beads): 1.5 us/day   
+3. [LAF1-RGG](./examples/benchmark_system/LLPS1/) LLPS system (105K beads): 550 ns/day   
+4. 0N4R Tau fibril (230K beads): 230 ns/day
+
+**@ L40S:**
+1. TDP43 (90K beads): 1.9 us/day   
+2. EWSLCD (160K beads): 1.1 us/day   
+3. 0N4R Tau fibril (230K beads): 750 ns/day
+4. NPC inner ring (1369K beads): 90 ns/day   
+
+<img src="./examples/benchmark_system/benchmark.png" height="300"/>
+
+
+## Key contributors
+Shanlong Li, Yumeng Zhang, Xiping Gong, Xiaorong Liu, and Jianhan Chen from [ChenLab@UMass Amherst](https://people.chem.umass.edu/jchenlab/).    
+**Contact:** Jianhan Chen (jianhanc@umass.edu)   

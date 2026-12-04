@@ -1,6 +1,56 @@
+"""
+Conversion utilities for all-atom to coarse-grained (CG) structure preparation.
+
+This module converts all-atom protein structures into the HyRes
+coarse-grained representation. It handles the full conversion pipeline —
+from optional backbone hydrogen addition through CG bead placement,
+topology generation, and PSF writing — for single- or multi-chain proteins.
+
+Conversion model
+----------------
+* **HyRes (protein)** — backbone heavy atoms (N, H, CA, C, O) are retained at
+  their original positions; sidechain heavy atoms are collapsed into one to five
+  geometric-center beads named CB, CC, CD, CE, CF depending on residue type.
+  Glycine carries no sidechain bead. Histidine variants (HSD, HSE, HSP) are
+  unified under the HIS residue name (:func:`at2hyres`). Phosphoserine (SEP)
+  and phosphothreonine (THP or TPO, also as HETATM records; S1P/T1P, and
+  SER/THR carrying a phosphate P atom) get a CB bead and a phosphate bead CC.
+
+Pipeline overview
+-----------------
+The top-level entry point :func:`at2cg` orchestrates the full workflow:
+
+1. Optionally add backbone amide hydrogens to the all-atom input
+   (:func:`add_backbone_hydrogen`).
+2. Split the input PDB into per-chain temporary files and check that every
+   chain is protein (:func:`split_chains`).
+3. Apply the HyRes CG mapping to each chain (:func:`at2hyres`).
+4. Build topology and write PSF via ``psfgen``, set terminus charge states
+   (:func:`set_terminus`), and re-encode any atom serial numbers exceeding
+   99,999 in hybrid-36 format (:func:`fix_pdb_serial`).
+5. Optionally remove intermediate temporary files.
+
+A command-line interface is exposed via :func:`main` and registered as the
+``Convert2CG`` entry point.
+
+Hybrid-36 serial encoding
+--------------------------
+PDB format supports a maximum atom serial of 99,999. This module encodes
+larger serials in hybrid-36 (base-36 alphanumeric strings: A0000–Z9ZZZ for
+atoms 100,000–1,316,735, then a0000–z9ZZZ beyond that), ensuring output files
+remain valid for large systems.
+
+Dependencies
+------------
+* `OpenMM <https://openmm.org>`_ (``openmm``, ``openmm.app``, ``openmm.unit``)
+* `psfgen <https://github.com/MDAnalysis/psfgen>`_ (``psfgen.PsfGen``)
+* `NumPy <https://numpy.org>`_ (``numpy``)
+"""
+
 from psfgen import PsfGen
 import numpy as np
 import os
+import re
 import warnings
 from .utils import load_ff
 
@@ -20,7 +70,23 @@ def add_backbone_hydrogen(pdb_file, output_file):
     
     def parse_atom_line(line):
         """Parse a PDB ATOM line and extract relevant information."""
-        atom_serial = int(line[6:11].strip())
+        def parse_serial(s):
+            """Handle both decimal and hybrid-36/hex encoded serial numbers."""
+            s = s.strip()
+            try:
+                return int(s)
+            except ValueError:
+                # Try hexadecimal (used when serial > 99999)
+                try:
+                    return int(s, 16)
+                except ValueError:
+                    # Full hybrid-36: uppercase letters start at 100000, lowercase at 1316736
+                    if s[0].isupper():
+                        return (ord(s[0]) - ord('A')) * 36**4 + int(s[1:], 36) + 100000
+                    else:
+                        return (ord(s[0]) - ord('a')) * 36**4 + int(s[1:], 36) + 1316736
+                    
+        atom_serial = parse_serial(line[6:11])
         atom_name = line[12:16].strip()
         residue_name = line[17:20].strip()
         chain_id = line[21]
@@ -45,10 +111,75 @@ def add_backbone_hydrogen(pdb_file, output_file):
             'line': line
         }
     
-    def format_atom_line(serial, atom_name, residue_name, chain_id, residue_seq, 
-                        coords, occupancy="1.00", temp_factor="0.00", element="H"):
+    def encode_serial(n):
+        """Encode integer to hybrid-36 format for PDB serial number field (5 chars)."""
+        if n < 100000:
+            return f"{n:5d}"
+
+        n -= 100000
+        chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+        if n < 26 * (36**4):  # uppercase range
+            result = []
+            for _ in range(4):
+                n, remainder = divmod(n, 36)
+                result.append(chars[remainder])
+            result.append(chr(ord('A') + n))
+            return ''.join(reversed(result))
+
+        n -= 26 * (36**4)  # lowercase range
+        chars_lower = '0123456789abcdefghijklmnopqrstuvwxyz'
+        result = []
+        for _ in range(4):
+            n, remainder = divmod(n, 36)
+            result.append(chars_lower[remainder])
+        result.append(chr(ord('a') + n))
+        return ''.join(reversed(result))
+
+
+    def encode_resseq(n):
+        """Encode integer to hybrid-36 format for residue sequence field (4 chars)."""
+        if n < 10000:
+            return f"{n:4d}"
+
+        n -= 10000
+        chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+        if n < 26 * (36**3):
+            result = []
+            for _ in range(3):
+                n, remainder = divmod(n, 36)
+                result.append(chars[remainder])
+            result.append(chr(ord('A') + n))
+            return ''.join(reversed(result))
+
+        n -= 26 * (36**3)
+        chars_lower = '0123456789abcdefghijklmnopqrstuvwxyz'
+        result = []
+        for _ in range(3):
+            n, remainder = divmod(n, 36)
+            result.append(chars_lower[remainder])
+        result.append(chr(ord('a') + n))
+        return ''.join(reversed(result))
+
+    def format_atom_line(serial, atom_name, residue_name, chain_id, residue_seq,
+                         coords, occupancy="1.00", temp_factor="0.00", element="H"):
         """Format an ATOM line in PDB format."""
-        return (f"ATOM  {serial:5d}  {atom_name:3s} {residue_name:3s} {chain_id}{residue_seq:4d}    "
+        serial_str = encode_serial(serial)
+        resseq_str = encode_resseq(residue_seq)
+        # PDB columns 13-16 are a fixed 4-character atom-name field. Names of
+        # 1-3 characters are written with a leading blank (column 13) and
+        # left-justified after it; names of exactly 4 characters fill the
+        # whole field. This keeps every column after the name (altLoc,
+        # resName, chainID, resSeq, ...) at a fixed position no matter how
+        # long the atom name is - previously a 3-char-wide field silently
+        # let 4-character names (e.g. hydrogens like "HD11") overflow by one
+        # column, shifting resName and corrupting downstream parsing.
+        if len(atom_name) >= 4:
+            name_field = atom_name[:4]
+        else:
+            name_field = f" {atom_name:<3s}"
+        return (f"ATOM  {serial_str} {name_field} {residue_name:3s} {chain_id}{resseq_str}    "
                 f"{coords[0]:8.3f}{coords[1]:8.3f}{coords[2]:8.3f}{occupancy:>6s}{temp_factor:>6s}"
                 f"          {element:>2s}\n")
     
@@ -178,7 +309,14 @@ def add_backbone_hydrogen(pdb_file, output_file):
             # Skip proline (PRO) residues - they don't have backbone H
             if atom['residue'] == 'PRO':
                 continue
-            
+
+            # Skip residues that already have a backbone amide hydrogen
+            # (some structures have H/HN on some residues but not others,
+            # e.g. partially-protonated or mixed-source PDBs)
+            if 'H' in res_atoms or 'HN' in res_atoms:
+                h_added.add(key)
+                continue
+
             # Check if we have necessary atoms (N, CA, C)
             if 'CA' in res_atoms:
                 h_added.add(key)
@@ -222,21 +360,106 @@ def add_backbone_hydrogen(pdb_file, output_file):
     print(f"Added backbone hydrogen atoms. Output saved to {output_file}")
     return output_file
 
-def split_chains(pdb):
-    """Split PDB file into separate chains and identify their types."""
+
+def _renumber_chain(chain_lines):
+    """Renumber residues in a single chain's ATOM lines to start from 1.
+
+    Checks the first residue's resSeq; if it's already 1, the lines are
+    returned unchanged. Otherwise every residue is renumbered sequentially
+    starting from 1, using each unique (resSeq, iCode) pair encountered (in
+    file order) to detect residue boundaries so insertion codes are handled
+    correctly. Residue counts beyond 9999 fall back to hybrid-36 encoding,
+    consistent with the rest of this module.
+    """
+    def encode_resseq(n):
+        if n < 10000:
+            return f"{n:4d}"
+        n -= 10000
+        chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        if n < 26 * (36**3):
+            result = []
+            for _ in range(3):
+                n, remainder = divmod(n, 36)
+                result.append(chars[remainder])
+            result.append(chr(ord('A') + n))
+            return ''.join(reversed(result))
+        n -= 26 * (36**3)
+        chars_lower = '0123456789abcdefghijklmnopqrstuvwxyz'
+        result = []
+        for _ in range(3):
+            n, remainder = divmod(n, 36)
+            result.append(chars_lower[remainder])
+        result.append(chr(ord('a') + n))
+        return ''.join(reversed(result))
+
+    if not chain_lines:
+        return chain_lines
+
+    try:
+        first_resseq = int(chain_lines[0][22:26].strip())
+    except ValueError:
+        first_resseq = None
+
+    if first_resseq == 1:
+        # Already starts from 1 - leave this segment untouched
+        return chain_lines
+
+    new_lines = []
+    old_key = None
+    new_resid = 0
+    for line in chain_lines:
+        key = (line[22:26], line[26])
+        if key != old_key:
+            new_resid += 1
+            old_key = key
+        new_lines.append(line[:22] + encode_resseq(new_resid) + line[26:])
+    return new_lines
+
+
+# phosphorylated residues: PDB/CHARMM/AMBER name -> HyRes name
+PHOSPHO = {'SEP': 'SEP', 'S1P': 'SEP', 'TPO': 'THP', 'THP': 'THP', 'T1P': 'THP'}
+
+
+def phospho_hetatm_to_atom(pdb_in, pdb_out):
+    """Write HETATM records of phosphorylated residues (SEP, TPO, THP) as ATOM.
+
+    Returns ``pdb_out`` if any record was changed, otherwise ``pdb_in``.
+    """
+    lines, changed = [], False
+    with open(pdb_in, 'r') as f:
+        for line in f:
+            if line.startswith('HETATM') and line[17:20].strip() in PHOSPHO:
+                line = 'ATOM  ' + line[6:]
+                changed = True
+            lines.append(line)
+    if not changed:
+        return pdb_in
+    with open(pdb_out, 'w') as f:
+        f.writelines(lines)
+    return pdb_out
+
+
+def split_chains(pdb, renumber=False):
+    """Split PDB file into separate chains and identify their types.
+
+    Args:
+        pdb (str): Path to the input PDB file.
+        renumber (bool, optional): If ``True``, checks each segment's
+            starting residue number and, if it doesn't already start from 1,
+            renumbers that segment's residues sequentially from 1. Segments
+            that already start from 1 are left untouched. Default ``False``.
+    """
     aas = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
-           "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL"]
-    rnas = ["ADE", "GUA", "CYT", "URA"]
-    dnas = ["DAD", "DGU", "DCY", "DTH"]
-    counts = {'P': 0, 'R': 0, 'D': 0}
+           "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL",
+           "SEP", "THP"]                     # phosphoserine, phosphothreonine
+    counts = {'P': 1}
+
+    # HIS names
+    HISs = ['HSD', 'HSE', 'HSP', 'HID', 'HIE', 'HIP']
 
     def get_type(resname):
         if resname in aas:
             return 'P'
-        elif resname in rnas:
-            return 'R'
-        elif resname in dnas:
-            return 'D'
         return None
 
     # Variables to track current and previous chain identifiers
@@ -297,12 +520,23 @@ def split_chains(pdb):
         raise ValueError("Neither chain_id nor segid found in PDB file")
     
     # Second pass: split chains based on the determined identifier
+    monoanion = set()
     with open(pdb, 'r') as f:
         for line in f:
             if line.startswith('ATOM'):
                 chain_id = line[21].strip()
                 segid = line[72:76].strip()
                 resname = line[17:20].strip()
+                if resname in HISs:
+                    resname = 'HIS'
+                if resname in ('S1P', 'T1P') and (line[21], line[22:27]) not in monoanion:
+                    monoanion.add((line[21], line[22:27]))
+                    print(f"Warning: residue {resname} {line[22:27].strip()} has a protonated (-1) phosphate; "
+                          f"it is modelled as the HyRes {PHOSPHO[resname]} dianion (-2)")
+                resname = PHOSPHO.get(resname, resname)
+                
+                # Write the mapped resname back into the line
+                line = line[:17] + resname.ljust(3) + line[20:]
                 
                 # Select the identifier to use
                 identifier = chain_id if use_chain_id else segid
@@ -332,6 +566,8 @@ def split_chains(pdb):
 
     # Save each chain to temporary file
     for i, chain in enumerate(chains):
+        if renumber:
+            chain = _renumber_chain(chain)
         with open(f"aa2cgtmp_{i}_aa.pdb", 'w') as f:
             for line in chain:
                 f.write(line)
@@ -363,17 +599,58 @@ def set_terminus(gen, segid, terminal):
 
 def at2hyres(pdb_in, pdb_out):
     """
-    Convert all-atom protein to HyRes CG PDB.
-    
-    Parameters:
-    -----------
-    pdb_in : str
-        Input all-atom PDB file
-    pdb_out : str
-        Output HyRes CG PDB file
+    Convert an all-atom protein PDB to a HyRes coarse-grained PDB.
+
+    Backbone atoms (N, H, CA, C, O) are preserved at their original positions.
+    Sidechain heavy atoms are collapsed into one or more coarse-grained beads
+    by computing their geometric center, named CB, CC, CD, CE, CF in order.
+    Glycine residues have no sidechain bead. Histidine variants (HSD, HSE, HSP)
+    are renamed to HIS. Atom serial numbers are encoded in hybrid-36 format to
+    support systems with more than 99,999 atoms.
+
+    Args:
+        pdb_in (str): Path to the input all-atom PDB file.
+        pdb_out (str): Path to the output HyRes coarse-grained PDB file.
+
+    Returns:
+        None. Writes a CG PDB file to ``pdb_out``.
+
+    Raises:
+        SystemExit: If an unrecognized residue type is encountered.
+
+    Example:
+        >>> from HyresBuilder import Convert2CG
+        >>> Convert2CG.at2hyres("protein_aa.pdb", "protein_cg.pdb")
     """
+    
+    def encode_serial(n):
+        """Encode integer to hybrid-36 format for PDB serial number field (5 chars)."""
+        if n < 100000:
+            return f"{n:5d}"
+
+        n -= 100000
+        chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+        if n < 26 * (36**4):  # uppercase range
+            result = []
+            for _ in range(4):
+                n, remainder = divmod(n, 36)
+                result.append(chars[remainder])
+            result.append(chr(ord('A') + n))
+            return ''.join(reversed(result))
+
+        n -= 26 * (36**4)  # lowercase range
+        chars_lower = '0123456789abcdefghijklmnopqrstuvwxyz'
+        result = []
+        for _ in range(4):
+            n, remainder = divmod(n, 36)
+            result.append(chars_lower[remainder])
+        result.append(chr(ord('a') + n))
+        return ''.join(reversed(result))
+    
     # Parse PDB file into residues
     residues = {}
+    phosphate_H = set()          # residues with a hydrogen on the phosphate (protonated, -1)
     atom_count = 0
     
     with open(pdb_in, 'r') as f:
@@ -395,7 +672,9 @@ def at2hyres(pdb_in, pdb_out):
                 name = 'O'
             elif name in ['OT2', 'OXT']:
                 continue
-            elif name.startswith('H'):
+            elif name.startswith('H') or re.match(r'\d+H', name):    # also old-style names such as 1HG2
+                if re.match(r'\d*H(O|\d*P)', name):                   # HOP2, H1P, HP: phosphate hydrogen
+                    phosphate_H.add(resid)
                 continue
             
             residues[resid][atom_idx] = {
@@ -419,9 +698,21 @@ def at2hyres(pdb_in, pdb_out):
     # Rename histidine variants to HIS
     for resid in residues:
         first_atom = residues[resid][1]
+        input_name = first_atom['resname']
         if first_atom['resname'] in ['HSD', 'HSE', 'HSP']:
             for atom in residues[resid].values():
                 atom['resname'] = 'HIS'
+        if first_atom['resname'] in PHOSPHO:
+            for atom in residues[resid].values():
+                atom['resname'] = PHOSPHO[atom['resname']]
+        # CHARMM phosphorylation patches (SP1/SP2, THP1/THP2) keep the name SER/THR
+        if first_atom['resname'] in ('SER', 'THR') and any(a['name'] == 'P' for a in residues[resid].values()):
+            for atom in residues[resid].values():
+                atom['resname'] = {'SER': 'SEP', 'THR': 'THP'}[atom['resname']]
+        # HyRes has only the dianion (-2) phosphate
+        if first_atom['resname'] in ('SEP', 'THP') and (input_name in ('S1P', 'T1P') or resid in phosphate_H):
+            print(f"Warning: residue {input_name} {resid} has a protonated (-1) phosphate; "
+                  f"it is modelled as the HyRes {first_atom['resname']} dianion (-2)")
 
     # Mapping rules for residues
     single_bead_sc = ['ALA', 'VAL', 'LEU', 'ILE', 'MET', 'ASN', 'ASP', 
@@ -436,6 +727,8 @@ def at2hyres(pdb_in, pdb_out):
         'TRP': [['CB', 'CG'], ['CD1', 'NE1'], ['CD2', 'CE2'], ['CZ2', 'CH2'], ['CE3', 'CZ3']]
     }
     
+    phospho_cb = {'SEP': ['CB'], 'THP': ['CB', 'CG2']}
+
     bb_atoms = ['CA', 'C', 'O', 'N', 'H']
     bb_atoms_1 = ['CA', 'N', 'H']
     bb_atoms_2 = ['C', 'O']
@@ -451,9 +744,15 @@ def at2hyres(pdb_in, pdb_out):
             # Get sidechain beads for this residue
             if resname in sc_mapping:
                 sc_beads = sc_mapping[resname]
+            elif resname in phospho_cb:
+                # CB bead: CB (pSer) or CB + CG2 (pThr); CC bead: O-PO3 group (all other side-chain atoms)
+                cb = phospho_cb[resname]
+                sc_beads = [cb, [atom['name'] for atom in res.values() if atom['name'] not in bb_atoms + cb]]
             elif resname in single_bead_sc:
                 # Collect all non-backbone atoms as single sidechain bead
                 sc_beads = [[atom['name'] for atom in res.values() if atom['name'] not in bb_atoms]]
+            elif resname in ['HSD', 'HSE', 'HSP', 'HID', 'HIE', 'HIP']:
+                resname = 'HIS'
             elif resname != 'GLY':
                 print(f"Error: Unknown residue type {resname}")
                 exit(1)
@@ -475,7 +774,8 @@ def at2hyres(pdb_in, pdb_out):
             for atom in res.values():
                 if atom['name'] in bb_atoms_1:
                     atom_serial += 1
-                    f.write(f"{atom['record']:4s}  {atom_serial:5d} {atom['name']:2s}   "
+                    serial_str = encode_serial(atom_serial)
+                    f.write(f"{atom['record']:4s}  {serial_str} {atom['name']:2s}   "
                            f"{resname:3s} {atom['chain']}{int(atom['resid']):4d}    "
                            f"{atom['x']:8.3f}{atom['y']:8.3f}{atom['z']:8.3f}"
                            f"{atom['occ']:6.2f}{atom['bfac']:6.2f}      {atom['segid']:4s}\n")
@@ -484,7 +784,8 @@ def at2hyres(pdb_in, pdb_out):
             bead_names = ['CB', 'CC', 'CD', 'CE', 'CF']
             for i, center in enumerate(sc_centers):
                 atom_serial += 1
-                f.write(f"{first_atom['record']:4s}  {atom_serial:5d} {bead_names[i]:2s}   "
+                serial_str = encode_serial(atom_serial)
+                f.write(f"{first_atom['record']:4s}  {serial_str} {bead_names[i]:2s}   "
                        f"{resname:3s} {first_atom['chain']}{int(first_atom['resid']):4d}    "
                        f"{center[0]:8.3f}{center[1]:8.3f}{center[2]:8.3f}"
                        f"{first_atom['occ']:6.2f}{first_atom['bfac']:6.2f}      "
@@ -494,7 +795,8 @@ def at2hyres(pdb_in, pdb_out):
             for atom in res.values():
                 if atom['name'] in bb_atoms_2:
                     atom_serial += 1
-                    f.write(f"{atom['record']:4s}  {atom_serial:5d} {atom['name']:2s}   "
+                    serial_str = encode_serial(atom_serial)
+                    f.write(f"{atom['record']:4s}  {serial_str} {atom['name']:2s}   "
                            f"{resname:3s} {atom['chain']}{int(atom['resid']):4d}    "
                            f"{atom['x']:8.3f}{atom['y']:8.3f}{atom['z']:8.3f}"
                            f"{atom['occ']:6.2f}{atom['bfac']:6.2f}      {atom['segid']:4s}\n")
@@ -504,166 +806,129 @@ def at2hyres(pdb_in, pdb_out):
     print(f"At2Hyres conversion done, output written to {pdb_out}")
 
 
-def at2icon(pdb_in, pdb_out):
+def fix_pdb_serial(pdb_file, output_file=None):
     """
-    Convert all-atom RNA to iConRNA PDB.
-    
+    Fix PDB files where atom serial numbers exceed 99999 and have been written
+    as '******' by psfgen-python. Re-numbers all ATOM/HETATM records sequentially
+    using hybrid-36 encoding so serial numbers beyond 99999 are represented as
+    base-36 alphanumeric strings (A0000–Z9999, then a0000–z9999).
+
     Parameters:
     -----------
-    pdb_in : str
-        Input all-atom PDB file
-    pdb_out : str
-        Output iConRNA PDB file
-    """
-    # Parse PDB file
-    atoms = []
-    with open(pdb_in, 'r') as f:
-        for line in f:
-            if line.startswith('ATOM'):
-                atoms.append({
-                    'name': line[12:16].strip(),
-                    'resname': line[17:20].strip(),
-                    'chain': line[21],
-                    'resid': int(line[22:26].strip()),
-                    'x': float(line[30:38].strip()),
-                    'y': float(line[38:46].strip()),
-                    'z': float(line[46:54].strip()),
-                    'segid': line[72:76].strip() if len(line) > 72 else ''
-                })
-    
-    # Group by segment and residue
-    segments = {}
-    for atom in atoms:
-        segid = atom['segid']
-        resid = atom['resid']
-        if segid not in segments:
-            segments[segid] = {}
-        if resid not in segments[segid]:
-            segments[segid][resid] = {
-                'resname': atom['resname'], 
-                'chain': atom['chain'], 
-                'atoms': []
-            }
-        segments[segid][resid]['atoms'].append(atom)
-    
-    # Base bead mappings for each nucleotide
-    base_mappings = {
-        'ADE': [
-            ('NA', ['N9', 'C4']),
-            ('NB', ['C8', 'H8', 'N7', 'C5']),
-            ('NC', ['C6', 'N1', 'N6', 'H61', 'H62']),
-            ('ND', ['C2', 'H2', 'N3'])
-        ],
-        'GUA': [
-            ('NA', ['N9', 'C4']),
-            ('NB', ['C8', 'H8', 'N7', 'C5']),
-            ('NC', ['C6', 'N1', 'H1', 'O6']),
-            ('ND', ['C2', 'N2', 'H21', 'H22', 'N3'])
-        ],
-        'CYT': [
-            ('NA', ['N1', 'C5', 'H5', 'C6', 'H6']),
-            ('NB', ['C4', 'N4', 'H41', 'H42', 'N3']),
-            ('NC', ['C2', 'O2'])
-        ],
-        'URA': [
-            ('NA', ['N1', 'C5', 'H5', 'C6', 'H6']),
-            ('NB', ['C4', 'O4', 'N3', 'H3']),
-            ('NC', ['C2', 'O2'])
-        ]
-    }
-    
-    atom_serial = 0
-    with open(pdb_out, 'w') as f:
-        for segid in sorted(segments.keys()):
-            for resid in sorted(segments[segid].keys()):
-                res_data = segments[segid][resid]
-                resname = res_data['resname']
-                chain = res_data['chain']
-                res_atoms = res_data['atoms']
-                
-                # P bead (phosphate group)
-                p_atoms = [a for a in res_atoms if a['name'] in ["P", "O1P", "O2P", "O5'"]]
-                # Add O3' from previous residue
-                if resid - 1 in segments[segid]:
-                    prev_atoms = segments[segid][resid - 1]['atoms']
-                    p_atoms.extend([a for a in prev_atoms if a['name'] == "O3'"])
-                
-                if p_atoms:
-                    coords = np.array([[a['x'], a['y'], a['z']] for a in p_atoms])
-                    center = coords.mean(axis=0)
-                    atom_serial += 1
-                    f.write(f"ATOM  {atom_serial:5d}  P   {resname:3s} {chain}{resid:4d}    "
-                           f"{center[0]:8.3f}{center[1]:8.3f}{center[2]:8.3f}"
-                           f"  1.00  0.00      {segid:4s}\n")
-                
-                # C1 bead (C4' sugar)
-                c1_atoms = [a for a in res_atoms if a['name'] == "C4'"]
-                if c1_atoms:
-                    coords = np.array([[a['x'], a['y'], a['z']] for a in c1_atoms])
-                    center = coords.mean(axis=0)
-                    atom_serial += 1
-                    f.write(f"ATOM  {atom_serial:5d}  C1  {resname:3s} {chain}{resid:4d}    "
-                           f"{center[0]:8.3f}{center[1]:8.3f}{center[2]:8.3f}"
-                           f"  1.00  0.00      {segid:4s}\n")
-                
-                # C2 bead (C1' sugar)
-                c2_atoms = [a for a in res_atoms if a['name'] == "C1'"]
-                if c2_atoms:
-                    coords = np.array([[a['x'], a['y'], a['z']] for a in c2_atoms])
-                    center = coords.mean(axis=0)
-                    atom_serial += 1
-                    f.write(f"ATOM  {atom_serial:5d}  C2  {resname:3s} {chain}{resid:4d}    "
-                           f"{center[0]:8.3f}{center[1]:8.3f}{center[2]:8.3f}"
-                           f"  1.00  0.00      {segid:4s}\n")
-                
-                # Base beads
-                if resname in base_mappings:
-                    for bead_name, atom_names in base_mappings[resname]:
-                        base_atoms = [a for a in res_atoms if a['name'] in atom_names]
-                        if base_atoms:
-                            coords = np.array([[a['x'], a['y'], a['z']] for a in base_atoms])
-                            center = coords.mean(axis=0)
-                            atom_serial += 1
-                            f.write(f"ATOM  {atom_serial:5d}  {bead_name:2s}  {resname:3s} "
-                                   f"{chain}{resid:4d}    "
-                                   f"{center[0]:8.3f}{center[1]:8.3f}{center[2]:8.3f}"
-                                   f"  1.00  0.00      {segid:4s}\n")
-        
-        f.write('END\n')
-    
-    print(f'At2iCon conversion done, output written to {pdb_out}')
+    pdb_file : str
+        Path to the input PDB file containing '******' serial fields.
+    output_file : str, optional
+        Path to the output fixed PDB file.
+        If None, the input file is overwritten in-place.
 
-
-def at2cg(pdb_in, pdb_out, terminal='neutral', cleanup=True):
-    """
-    Convert all-atom PDB to CG PDB (HyRes for protein or iConRNA for RNA).
-    
-    Parameters:
-    -----------
-    pdb_in : str
-        Input all-atom PDB file
-    pdb_out : str
-        Output CG PDB file
-    terminal : str
-        Charge status of protein terminus: 'neutral', 'charged', 'NT', 'CT'
-    cleanup : bool
-        Whether to clean up temporary files
-    
     Returns:
     --------
-    tuple : (pdb_file, psf_file)
+    str : Path to the fixed PDB file.
     """
+
+    def _encode_serial(n):
+        """Encode integer to hybrid-36 format for PDB serial number field (5 chars)."""
+        if n < 100000:
+            return f"{n:5d}"
+
+        n -= 100000
+        chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+        if n < 26 * (36 ** 4):          # uppercase range: A0000 – Z9ZZZ
+            result = []
+            for _ in range(4):
+                n, remainder = divmod(n, 36)
+                result.append(chars[remainder])
+            result.append(chr(ord('A') + n))
+            return ''.join(reversed(result))
+
+        n -= 26 * (36 ** 4)              # lowercase range: a0000 – z9ZZZ
+        chars_lower = '0123456789abcdefghijklmnopqrstuvwxyz'
+        result = []
+        for _ in range(4):
+            n, remainder = divmod(n, 36)
+            result.append(chars_lower[remainder])
+        result.append(chr(ord('a') + n))
+        return ''.join(reversed(result))
+
+    if output_file is None:
+        output_file = pdb_file
+
+    fixed_lines = []
+    serial = 0
+
+    with open(pdb_file, 'r') as f:
+        lines = f.readlines()
+
+    for line in lines:
+        if line.startswith(('ATOM  ', 'HETATM')):
+            serial += 1
+            # Replace columns 6–11 (0-indexed) with re-encoded serial.
+            # Fixes both '******' entries and any truncated numeric serials.
+            line = line[:6] + _encode_serial(serial) + line[11:]
+        fixed_lines.append(line)
+
+    with open(output_file, 'w') as f:
+        f.writelines(fixed_lines)
+
+    print(f"Fixed serial numbers for {serial} atoms. Output saved to {output_file}")
+    return output_file
+
+def at2cg(pdb_in, pdb_out, terminal='neutral', cleanup=True, renumber=False):
+    """
+    Convert an all-atom PDB to a coarse-grained PDB and PSF file.
+
+    Applies :func:`at2hyres` to every protein chain. Topology and connectivity are
+    handled by psfgen, which also writes the PSF file. Atom serial numbers
+    exceeding 99,999 are re-encoded in hybrid-36 format. Temporary
+    intermediate files are removed after conversion unless ``cleanup=False``.
+
+    Args:
+        pdb_in (str): Path to the input all-atom protein PDB file (one or
+                      more chains).
+        pdb_out (str): Path to the output coarse-grained PDB file.
+        terminal (str, optional): Charge status of protein termini. Options:
+
+                                  - ``'neutral'`` — uncharged termini (default)
+                                  - ``'charged'`` — both termini charged
+                                  - ``'NT'`` — N-terminus charged only
+                                  - ``'CT'`` — C-terminus charged only
+
+        cleanup (bool, optional): If ``True``, removes intermediate temporary
+                                  PDB files after conversion. Default is ``True``.
+        renumber (bool, optional): If ``True``, checks each chain/segment's
+                                  starting residue number and, if it doesn't
+                                  already start from 1, renumbers that
+                                  segment's residues sequentially from 1.
+                                  Segments already starting from 1 are left
+                                  unchanged. Default is ``False``.
+
+    Returns:
+        tuple: A 2-tuple ``(pdb_file, psf_file)`` with paths to the output
+               coarse-grained PDB and PSF files.
+
+    Raises:
+        ValueError: If an unsupported molecule type is detected in the PDB.
+
+    Example:
+        >>> from HyresBuilder import Convert2CG
+        >>> pdb, psf = Convert2CG.at2cg("system_aa.pdb", "system_cg.pdb")
+        >>> pdb, psf = Convert2CG.at2cg("system_aa.pdb", "system_cg.pdb",
+        ...                              terminal="charged")
+    """
+    
     # Load topology files
-    RNA_topology, _ = load_ff('RNA')
     protein_topology, _ = load_ff('Protein')
     
     # Set up psfgen
     gen = PsfGen()
-    gen.read_topology(RNA_topology)
     gen.read_topology(protein_topology)
     
+    # Phosphorylated residues are often HETATM records in PDB files
+    pdb_in = phospho_hetatm_to_atom(pdb_in, "aa2cgtmp_input.pdb")
+
     # Split chains and convert
-    types, segids = split_chains(pdb_in)
+    types, segids = split_chains(pdb_in, renumber=renumber)
     
     for i, (mol_type, segid) in enumerate(zip(types, segids)):
         tmp_pdb = f"aa2cgtmp_{i}_aa.pdb"
@@ -672,11 +937,6 @@ def at2cg(pdb_in, pdb_out, terminal='neutral', cleanup=True):
         if mol_type == 'P':
             at2hyres(tmp_pdb, tmp_cg_pdb)
             gen.add_segment(segid=segid, pdbfile=tmp_cg_pdb, auto_angles=False)
-            gen.read_coords(segid=segid, filename=tmp_cg_pdb)
-        elif mol_type == 'R':
-            at2icon(tmp_pdb, tmp_cg_pdb)
-            gen.add_segment(segid=segid, pdbfile=tmp_cg_pdb, 
-                          auto_angles=False, auto_dihedrals=False)
             gen.read_coords(segid=segid, filename=tmp_cg_pdb)
         else:
             raise ValueError(f"Unsupported molecule type: {mol_type}")
@@ -700,30 +960,39 @@ def at2cg(pdb_in, pdb_out, terminal='neutral', cleanup=True):
             if file.startswith("aa2cgtmp_") and file.endswith(".pdb"):
                 os.remove(file)
     
-    return pdb_out, psf_file
+    # psfgen-python cannot encode serial numbers > 99999; it writes '******'
+    # for those atoms. Re-number every ATOM/HETATM record sequentially using
+    # hybrid-36 so the output PDB is always valid.
+    fix_pdb_serial(pdb_out, pdb_out)
 
+    return pdb_out, psf_file
 
 def main():
     """Command-line interface for Convert2CG."""
     import argparse
-    
+
     parser = argparse.ArgumentParser(
-        description='Convert2CG: All-atom to HyRes/iConRNA converting'
+        description='Convert2CG: All-atom to HyRes converting'
     )
     parser.add_argument('aa', help='Input PDB file')
     parser.add_argument('cg', help='Output PDB file')
-    parser.add_argument('--hydrogen', action='store_true', help='add backbone amide hydrogen (H-N only), default False')
-    parser.add_argument('--terminal', '-t', type=str, default='neutral', 
-                       help='Charge status of terminus: neutral, charged, NT, CT')
-    
+    parser.add_argument('--hydrogen', action='store_true',
+                        help='add backbone amide hydrogen (H-N only), default False')
+    parser.add_argument('--terminal', '-t', type=str, default='neutral',
+                        help='Charge status of terminus: neutral, charged, NT, CT')
+    parser.add_argument('--renumber', action='store_true',
+                        help='renumber each segment\'s residues to start from 1 '
+                             'if it does not already, default False')
+
     args = parser.parse_args()
     warnings.filterwarnings('ignore', category=UserWarning)
-    if args.hydrogen:
-        pdb_addH = add_backbone_hydrogen(args.aa, f'{args.aa[:-4]}_addH.pdb')
-        at2cg(pdb_addH, args.cg, terminal=args.terminal)
-    else:
-        at2cg(args.aa, args.cg, terminal=args.terminal)
 
+    if args.hydrogen:
+        args.aa = phospho_hetatm_to_atom(args.aa, 'aa2cgtmp_input_atom.pdb')   # temp file, removed by at2cg
+        pdb_addH = add_backbone_hydrogen(args.aa, f'{args.aa[:-4]}_addH.pdb')
+        at2cg(pdb_addH, args.cg, terminal=args.terminal, renumber=args.renumber)
+    else:
+        at2cg(args.aa, args.cg, terminal=args.terminal, renumber=args.renumber)
 
 if __name__ == '__main__':
     main()

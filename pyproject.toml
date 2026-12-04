@@ -8,7 +8,7 @@ dynamic = ["version"]
 authors = [
     {name = "Shanlong Li", email = "shanlongli@umass.edu"}
 ]
-description = "Prepare HyRes protein and iConRNA simulation"
+description = "Prepare HyRes protein simulation"
 readme = "README.md"
 requires-python = ">=3.7"
 license = {text = "MIT"}
@@ -22,8 +22,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
 ]
 dependencies = [
-    "psfgen",
-    "MDAnalysis>=2.0.0",
     "numpy>=1.19.0",
 ]
 
@@ -44,9 +42,10 @@ Download = "https://github.com/lslumass/HyresBuilder/releases"
 
 [project.scripts]
 convert2cg = "HyresBuilder.Convert2CG:main"
-hyresbuilder = "HyresBuilder.HyresBuilder:main"
-rnabuilder = "HyresBuilder.RNABuilder:main"
+pepbuilder = "HyresBuilder.PeptideBuilder:main"
 genpsf = "HyresBuilder.GenPsf:main"
+mutate = "HyresBuilder.Mutator:main"
+gfwham = "HyresBuilder.USampling:wham"
 
 [tool.setuptools]
 packages = ["HyresBuilder"]
