@@ -335,7 +335,7 @@ DIHE A06  A07  A08  A09       A07  A08  A09  A10
 IMPH N    -C   CA   H         C    CA   +N   O         CA   N    C    CB
 CMAP -C   N    CA   C         N    CA   C    +N
 
-!## Cyanine labels of the smFRET probes (PAR_model/dyes_par_rna.png; A-numbers = bead indices there)
+!## Cyanine labels of the smFRET probes (A-numbers = bead indices of the dye mapping figures)
 !   PY3  Cy3 on N6-(6-aminohexyl)-dAMP, 2' end of PAR      Badiee et al., PNAS 2023 (Jena NU-835-CY3)
 !   DY5  Cy5 without sulfonate, 5' end of DNA              Badiee et al., PNAS 2023 (IDT /5Cy5/)
 !   RY3  Cy3 on a 5' amino-C6 arm, 5' end of RNA           Niaki et al., Mol. Cell 2020 (IDT /5AmMC6/ + Cy3 NHS)

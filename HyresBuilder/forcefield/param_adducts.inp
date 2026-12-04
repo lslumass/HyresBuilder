@@ -71,7 +71,7 @@ P1H   XAF      0.00    1.000
 XQN   XAR      0.00    1.000
 XQN   XAF      0.00    1.000
 !## cyanine labels PY3/DY5/RY3/RY5/DY3: flexible arm. GUESSED, not fitted: b0 = mean and K = RT/(2 sd^2) (limited to 2-15)
-!   over an RDKit conformer ensemble with the AMBER-DYES chromophore fixed (PAR_model/dye_templates/guess_params.py)
+!   over an RDKit conformer ensemble with the AMBER-DYES chromophore fixed (guess_params.py, kept outside the package)
 LC3   RA3      4.22    3.027  ! PY3 NC-A09 3.03+-0.27
 LC3   M3L      5.55    3.495  ! PY3 A10-A11 3.52+-0.22; RY3 A02-A03 3.47+-0.24
 A4L   M3L      2.96    3.919  ! PY3 A11-A12 3.96+-0.30; RY3 A03-A04 3.95+-0.28; RY5 A04-A05 3.84+-0.36
